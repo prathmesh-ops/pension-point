@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Button,
   DataTable,
   DateText,
   Money,
@@ -10,8 +9,7 @@ import {
   type StatusTone,
 } from "@pp/ui";
 import type { ColumnDef } from "@tanstack/react-table";
-import { FilePlus2 } from "lucide-react";
-import Link from "next/link";
+import { ClerkIntakeActions } from "../../../components/clerk-intake-cta";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
@@ -46,7 +44,15 @@ export const CASE_TONE: Record<string, StatusTone> = {
 };
 
 /** My queue (cases waiting for this user's action) or all cases in the user's scope. */
-export function CaseList({ view, canCreate }: { view: "queue" | "all"; canCreate: boolean }) {
+export function CaseList({
+  view,
+  canCreate,
+  canImport,
+}: {
+  view: "queue" | "all";
+  canCreate: boolean;
+  canImport: boolean;
+}) {
   const t = useTranslations("wf");
   const router = useRouter();
   const { data, loading, error } = useResource<{ items: CaseItem[] }>(`/cases?view=${view}`);
@@ -140,13 +146,8 @@ export function CaseList({ view, canCreate }: { view: "queue" | "all"; canCreate
           ) : undefined
         }
         actions={
-          canCreate ? (
-            <Button asChild>
-              <Link href="/cases/new">
-                <FilePlus2 aria-hidden />
-                {t("newCase")}
-              </Link>
-            </Button>
+          canCreate || canImport ? (
+            <ClerkIntakeActions canCreate={canCreate} canImport={canImport} />
           ) : undefined
         }
       />

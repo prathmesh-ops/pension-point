@@ -9,7 +9,6 @@ const PLANNED: Record<string, string> = {
   imports: "nav.import",
   roll: "nav.monthlyBill",
   adjustments: "nav.arrears",
-  pensioners: "nav.pensioners",
   reports: "nav.reports",
 };
 

@@ -139,6 +139,8 @@ export const meResponseSchema = z.object({
     z.object({
       postingId: z.string(),
       designationId: z.string().nullable(),
+      designationNameEn: z.string().nullable(),
+      designationNameMr: z.string().nullable(),
       scopeType: z.enum(SCOPE_TYPES),
       roleCodes: z.array(z.string()),
       delegated: z.boolean(),

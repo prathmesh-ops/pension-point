@@ -17,3 +17,6 @@ export * from "./intake-config.js";
 export * from "./gr.js";
 export * from "./pay-commission.js";
 export * from "./pay-concordance-reference.js";
+export * from "./pensioners.js";
+export * from "./demo-pensioners.js";
+export * from "./demo-pensioner-history.js";

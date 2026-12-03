@@ -82,7 +82,9 @@ export function Field({
       <div
         className={cn(
           "grid w-full min-w-0",
-          compact ? "gap-1 grid-rows-[auto_2.25rem_auto]" : "gap-1.5 grid-rows-[auto_2.75rem_auto]",
+          compact
+            ? "gap-1 grid-rows-[auto_2.75rem_auto] has-[:textarea]:grid-rows-[auto_minmax(2.75rem,auto)_auto]"
+            : "gap-1.5 grid-rows-[auto_2.75rem_auto] has-[:textarea]:grid-rows-[auto_minmax(2.75rem,auto)_auto]",
           className,
         )}
       >
@@ -90,7 +92,7 @@ export function Field({
           htmlFor={controlId}
           className={cn(
             "line-clamp-2 self-start leading-snug",
-            compact ? "min-h-[1.75rem] text-xs font-semibold" : "min-h-[2.75rem]",
+            compact ? "min-h-0 text-xs font-semibold" : "min-h-0 text-sm",
           )}
         >
           {label}
@@ -100,7 +102,19 @@ export function Field({
             </span>
           ) : null}
         </Label>
-        <div className="flex min-w-0 items-center">{children}</div>
+        <div
+          className={cn(
+            "flex h-11 w-full min-w-0 self-start items-center",
+            "has-[:textarea]:h-auto has-[:textarea]:min-h-11",
+            "[&_textarea]:min-h-11 [&_textarea]:max-h-none [&_textarea]:py-2",
+            "[&_input:not([type=checkbox]):not([type=radio])]:h-11 [&_input:not([type=checkbox]):not([type=radio])]:min-h-11 [&_input:not([type=checkbox]):not([type=radio])]:max-h-11",
+            "[&_select]:h-11 [&_select]:min-h-11 [&_select]:max-h-11",
+            "[&>.relative]:h-11 [&>.relative]:min-h-11",
+            "[&_button[role=combobox]]:h-11 [&_button[role=combobox]]:min-h-11",
+          )}
+        >
+          {children}
+        </div>
         {error || showHintSlot ? (
           <div className={cn("flex items-start", footerMin)}>
             {error ? (
@@ -131,13 +145,16 @@ export function Label({ className, ...props }: LabelHTMLAttributes<HTMLLabelElem
 }
 
 const control = [
-  "w-full rounded-lg border border-line-strong bg-surface px-3 text-base text-ink",
+  "box-border w-full rounded-lg border border-line-strong bg-surface px-3 text-base leading-normal text-ink",
   "placeholder:text-ink-muted/70 transition-[border-color,box-shadow] duration-150",
   "hover:border-ink-muted focus-visible:border-brand-2 focus-visible:outline-none",
   "focus-visible:ring-3 focus-visible:ring-brand-2/25",
   "aria-invalid:border-status-bad aria-invalid:ring-status-bad/20",
   "disabled:cursor-not-allowed disabled:bg-sunken disabled:opacity-70",
 ].join(" ");
+
+/** Fixed 44px height for single-line inputs and selects (WCAG touch target). */
+const controlHeight = "h-11 min-h-11 max-h-11 shrink-0";
 
 export function Input({
   className,
@@ -148,7 +165,7 @@ export function Input({
   return (
     <input
       ref={ref}
-      className={cn(control, "h-11 read-only:bg-sunken", className)}
+      className={cn(control, controlHeight, "read-only:bg-sunken", className)}
       {...props}
       {...a11y}
     />
@@ -164,7 +181,7 @@ export function Textarea({
   return (
     <textarea
       ref={ref}
-      className={cn(control, "min-h-24 py-2 read-only:bg-sunken", className)}
+      className={cn(control, "min-h-11 py-2 read-only:bg-sunken", className)}
       {...props}
       {...a11y}
     />
@@ -179,12 +196,12 @@ export function NativeSelect({
 }: SelectHTMLAttributes<HTMLSelectElement> & { ref?: Ref<HTMLSelectElement> }) {
   const a11y = useFieldControl(props);
   return (
-    <div className="relative w-full">
+    <div className="relative h-11 w-full min-h-11 shrink-0">
       <select
         ref={ref}
         className={cn(
           control,
-          "h-11 cursor-pointer appearance-none rounded-lg border-line-strong pr-10 font-medium shadow-sm",
+          "h-full min-h-0 cursor-pointer appearance-none rounded-lg border-line-strong pr-10 font-medium shadow-sm",
           "bg-[linear-gradient(to_bottom,var(--color-surface)_0%,color-mix(in_oklab,var(--color-sunken)_35%,var(--color-surface))_100%)]",
           "hover:border-brand/40 hover:shadow",
           "focus-visible:border-brand focus-visible:ring-brand/20",

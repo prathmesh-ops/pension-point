@@ -7,6 +7,8 @@ interface PostingRow {
   id: string;
   user_id: string;
   designation_id: string | null;
+  designation_name_en: string | null;
+  designation_name_mr: string | null;
   scope_type: ScopeType;
   scope_ids: string[];
   from_date: string;
@@ -38,19 +40,28 @@ export interface DelegationRow {
 
 // Dates come back as text (YYYY-MM-DD) so no timezone shifts happen in JS.
 const POSTING_SELECT = `
-  SELECT p.id, p.user_id, p.designation_id, p.scope_type, p.scope_ids::text[] AS scope_ids,
+  SELECT p.id, p.user_id, p.designation_id, d.name_en AS designation_name_en, d.name_mr AS designation_name_mr,
+         p.scope_type, p.scope_ids::text[] AS scope_ids,
          p.from_date::text AS from_date, p.to_date::text AS to_date,
          array_remove(array_agg(DISTINCT r.code), NULL) AS role_codes,
          array_remove(array_agg(DISTINCT rp.permission_code), NULL) AS permissions
     FROM postings p
+    LEFT JOIN designations d ON d.id = p.designation_id AND d.tenant_id = p.tenant_id
     LEFT JOIN posting_roles pr ON pr.posting_id = p.id AND pr.tenant_id = p.tenant_id
     LEFT JOIN roles r ON r.id = pr.role_id AND r.tenant_id = p.tenant_id AND r.active
     LEFT JOIN role_permissions rp ON rp.role_id = r.id AND rp.tenant_id = p.tenant_id`;
 
-function toInput(r: PostingRow): PostingInput {
+export type PostingRowInput = PostingInput & {
+  designationNameEn: string | null;
+  designationNameMr: string | null;
+};
+
+function toInput(r: PostingRow): PostingRowInput {
   return {
     postingId: r.id,
     designationId: r.designation_id,
+    designationNameEn: r.designation_name_en,
+    designationNameMr: r.designation_name_mr,
     scopeType: r.scope_type,
     scopeIds: r.scope_ids,
     fromDate: r.from_date,
@@ -68,9 +79,10 @@ export class AccessRepository {
     return this.db.tenantId;
   }
 
-  async postingsOfUser(userId: string): Promise<PostingInput[]> {
+  async postingsOfUser(userId: string): Promise<PostingRowInput[]> {
     const r = await this.db.query<PostingRow>(
-      `${POSTING_SELECT} WHERE p.tenant_id = $1 AND p.user_id = $2 GROUP BY p.id ORDER BY p.from_date`,
+      `${POSTING_SELECT} WHERE p.tenant_id = $1 AND p.user_id = $2
+       GROUP BY p.id, d.name_en, d.name_mr ORDER BY p.from_date`,
       [this.t, userId],
     );
     return r.map(toInput);
@@ -87,7 +99,8 @@ export class AccessRepository {
     if (d.length === 0) return [];
     const ids = d.map((x) => x.from_posting_id);
     const p = await this.db.query<PostingRow>(
-      `${POSTING_SELECT} WHERE p.tenant_id = $1 AND p.id = ANY($2::uuid[]) GROUP BY p.id`,
+      `${POSTING_SELECT} WHERE p.tenant_id = $1 AND p.id = ANY($2::uuid[])
+       GROUP BY p.id, d.name_en, d.name_mr`,
       [this.t, ids],
     );
     const byId = new Map(p.map((x) => [x.id, toInput(x)]));
@@ -101,7 +114,7 @@ export class AccessRepository {
 
   async findPosting(id: string): Promise<(PostingInput & { userId: string }) | null> {
     const r = await this.db.query<PostingRow>(
-      `${POSTING_SELECT} WHERE p.tenant_id = $1 AND p.id = $2 GROUP BY p.id`,
+      `${POSTING_SELECT} WHERE p.tenant_id = $1 AND p.id = $2 GROUP BY p.id, d.name_en, d.name_mr`,
       [this.t, id],
     );
     const row = r[0];

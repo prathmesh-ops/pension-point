@@ -75,9 +75,14 @@ export class AccessService {
       this.repo.postingsOfUser(userId),
       this.repo.delegationsToUser(userId),
     ]);
-    const summary = (p: PostingInput, delegated: boolean) => ({
+    const summary = (
+      p: PostingInput & { designationNameEn?: string | null; designationNameMr?: string | null },
+      delegated: boolean,
+    ) => ({
       postingId: p.postingId,
       designationId: p.designationId,
+      designationNameEn: p.designationNameEn ?? null,
+      designationNameMr: p.designationNameMr ?? null,
       scopeType: p.scopeType,
       roleCodes: [...p.roleCodes],
       delegated,

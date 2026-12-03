@@ -9,6 +9,7 @@ import { DemoModule } from "./demo/demo.module";
 import { HealthController } from "./health.controller";
 import { PlatformModule } from "./platform/platform.module";
 import { PlatformAuthModule } from "./platform-auth/platform-auth.module";
+import { PensionersModule } from "./pensioners/pensioners.module";
 import { RollModule } from "./roll/roll.module";
 import { RulesModule } from "./rules/rules.module";
 import { TenancyModule } from "./tenancy/tenancy.module";
@@ -32,6 +33,7 @@ import { WorkflowModule } from "./workflow/workflow.module";
     RulesModule,
     CasesModule,
     RollModule,
+    PensionersModule,
     DemoModule,
   ],
   controllers: [HealthController],

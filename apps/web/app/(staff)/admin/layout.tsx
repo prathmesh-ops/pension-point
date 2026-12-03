@@ -4,11 +4,10 @@ import type { ReactNode } from "react";
 import { getSession } from "../../../lib/api-server";
 import { tenantCodeForHost } from "../../../lib/tenant";
 import { AdminProvider } from "./admin-kit";
-import { AdminNav } from "./admin-nav";
 
 /**
- * Tenant admin area (stories 1.1-1.3). The staff layout above has already required a session;
- * this adds the admin sub-navigation and hands the session's permissions to the client screens.
+ * Tenant admin area (stories 1.1-1.3). Section links live in the staff shell (Admin group);
+ * this layout only provides permissions to client screens.
  */
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const t = await getTranslations();
@@ -25,10 +24,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   }
   return (
     <AdminProvider tenantCode={tenantCode} permissions={permissions}>
-      <div className="flex flex-col gap-4 p-4 sm:p-6">
-        <AdminNav />
-        {children}
-      </div>
+      <div className="p-4 sm:p-6">{children}</div>
     </AdminProvider>
   );
 }

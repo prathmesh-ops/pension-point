@@ -209,6 +209,9 @@ export const BUILTIN_ROLE_TEMPLATES: Readonly<Record<BuiltinRoleCode, readonly P
       "case.discard",
       "import.run",
       "report.view",
+      "pensioner.view",
+      "lc.record",
+      "pensioner.event.record",
     ],
     CLERK: [
       "case.create",

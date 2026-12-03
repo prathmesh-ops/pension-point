@@ -68,7 +68,7 @@ export function PlatformShell({ children }: { children: ReactNode }) {
       tenant={{ productName: t("platformConsole.productName"), logoAlt: "" }}
       environmentLabel={t("platformConsole.operator")}
       {...(me
-        ? { user: { name: me.user.username, designation: t("platformConsole.operator") } }
+        ? { user: { name: me.user.username, role: t("platformConsole.operator") } }
         : {})}
       headerActions={
         <div className="flex items-center gap-2">

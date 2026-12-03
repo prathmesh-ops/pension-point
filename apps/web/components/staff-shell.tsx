@@ -4,21 +4,32 @@ import type { PermissionCode } from "@pp/shared";
 import { AppShell, type NavSection } from "@pp/ui";
 import {
   BarChart3,
+  Building2,
+  CalendarRange,
+  ClipboardList,
   FilePlus2,
+  FilePen,
   FileStack,
+  GitBranch,
   HandCoins,
+  Hash,
   Inbox,
   LayoutDashboard,
+  Network,
   Palette,
-  Settings2,
   ReceiptIndianRupee,
+  ScrollText,
+  Table2,
+  Trash2,
   Upload,
   Users,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { ADMIN_SECTIONS, adminSectionActive } from "../lib/admin-sections";
 import { navAllowed } from "../lib/nav-access";
 import { LanguageToggle } from "./language-toggle";
 import { SessionActions } from "./session-actions";
@@ -33,8 +44,7 @@ type NavKey =
   | "arrears"
   | "pensioners"
   | "reports"
-  | "uiKit"
-  | "settings";
+  | "uiKit";
 
 interface NavEntry {
   key: NavKey;
@@ -64,14 +74,23 @@ const NAV: { section?: "admin"; items: NavEntry[] }[] = [
       { key: "reports", href: "/reports", icon: BarChart3, anyOf: ["report.view"] },
     ],
   },
-  {
-    section: "admin",
-    items: [
-      { key: "settings", href: "/admin", icon: Settings2, anyOf: ["config.view", "users.view"] },
-      { key: "uiKit", href: "/ui-kit", icon: Palette, anyOf: ["config.profile.edit"] },
-    ],
-  },
 ];
+
+const ADMIN_NAV_ICONS: Record<(typeof ADMIN_SECTIONS)[number]["key"], LucideIcon> = {
+  overview: LayoutDashboard,
+  profile: Building2,
+  organisation: Network,
+  users: Users,
+  numberSeries: Hash,
+  workflows: GitBranch,
+  cycle: CalendarRange,
+  intake: ClipboardList,
+  cases: Trash2,
+  grRegister: ScrollText,
+  grRecord: FilePen,
+  grInForce: CalendarRange,
+  payCommissions: Table2,
+};
 
 export interface StaffShellProps {
   productName: string;
@@ -79,7 +98,7 @@ export interface StaffShellProps {
   environmentLabel?: string;
   queueCount?: number;
   tenantCode: string;
-  user: { name: string; designation: string };
+  user: { name: string; designation: string; role: string };
   /** The session's effective permissions, from GET /auth/me. */
   permissions: string[];
   children: ReactNode;
@@ -98,18 +117,41 @@ export function StaffShell({
   const t = useTranslations();
   const pathname = usePathname();
 
-  const nav: NavSection[] = NAV.map((s) => ({
-    ...(s.section ? { label: t(`nav.${s.section}`) } : {}),
-    items: s.items
-      .filter((i) => navAllowed(i.anyOf, permissions))
-      .map((i) => ({
-        href: i.href,
-        label: t(`nav.${i.key}`),
-        icon: i.icon,
-        active: i.href === "/admin" ? pathname.startsWith("/admin") : pathname === i.href,
-        ...(i.key === "myQueue" && queueCount ? { count: queueCount } : {}),
-      })),
-  })).filter((s) => s.items.length > 0);
+  const adminItems: NavSection["items"] = [
+    ...ADMIN_SECTIONS.filter((s) => navAllowed([s.perm], permissions)).map((s) => ({
+      href: s.href,
+      label: t(`admin.nav.${s.key}`),
+      icon: ADMIN_NAV_ICONS[s.key],
+      active: adminSectionActive(pathname, s.href),
+    })),
+    ...(navAllowed(["config.profile.edit"], permissions)
+      ? [
+          {
+            href: "/ui-kit",
+            label: t("nav.uiKit"),
+            icon: Palette,
+            active: pathname.startsWith("/ui-kit"),
+          },
+        ]
+      : []),
+  ];
+
+  const nav: NavSection[] = [
+    ...NAV.map((s) => ({
+      items: s.items
+        .filter((i) => navAllowed(i.anyOf, permissions))
+        .map((i) => ({
+          href: i.href,
+          label: t(`nav.${i.key}`),
+          icon: i.icon,
+          active: pathname === i.href,
+          ...(i.key === "myQueue" && queueCount ? { count: queueCount } : {}),
+        })),
+    })).filter((s) => s.items.length > 0),
+    ...(adminItems.length > 0
+      ? [{ label: t("nav.admin"), items: adminItems } satisfies NavSection]
+      : []),
+  ];
 
   return (
     <AppShell

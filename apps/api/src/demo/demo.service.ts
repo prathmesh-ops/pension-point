@@ -6,14 +6,31 @@
  * audit trail are exactly what a real run produces. All names are synthetic.
  */
 import { Inject, Injectable } from "@nestjs/common";
-import type { CaseInput } from "@pp/shared";
-import type { WorkflowActionInput } from "@pp/shared";
+import type {
+  CaseInput,
+  DemoLegacyPensioner,
+  EnsureLegacyPensionerResult,
+  LegacyPensionerLookupView,
+  PensionerCatalogPreviewView,
+  PensionerDetailView,
+  WorkflowActionInput,
+} from "@pp/shared";
+import {
+  demoLegacyLastBillMonth,
+  lcCycleYear,
+  syntheticDemoPensionHistory,
+} from "@pp/shared";
+import {
+  DEMO_LEGACY_PENSIONER_COUNT,
+  DEMO_LEGACY_PENSIONERS,
+} from "./demo-pensioners.data";
 import { AccessService } from "../access/access.service";
 import { AuditService } from "../audit/audit.service";
-import { conflict, forbidden } from "../auth/errors";
+import { conflict, forbidden, notFound } from "../auth/errors";
+import { PensionersService } from "../pensioners/pensioners.service";
+import { RollService } from "../roll/roll.service";
 import type { Principal } from "../auth/ports";
 import { CasesService } from "../cases/cases.service";
-import { RollService } from "../roll/roll.service";
 import { TenantDb } from "../tenancy/tenant-db.service";
 import { WorkflowRuntime } from "../workflow/workflow-runtime.service";
 import { demoDetails, type DemoExtras } from "./demo-details";
@@ -363,131 +380,6 @@ function demoExtras(dc: DemoCase, i: number): DemoExtras {
   return { employeeNo: `E-${String(30101 + i)}`, ...dc.extras };
 }
 
-/** Synthetic legacy pensioners already on the roll (the opening roll, story 2.1 will import real ones). */
-const LEGACY: {
-  name: string;
-  dob: string;
-  category: string;
-  basic: number;
-  cvp?: number;
-  cvpFrom?: string;
-  cvpTo?: string;
-  since: string;
-  last4: string;
-}[] = [
-  {
-    name: "Gopal N. Joshi (synthetic)",
-    dob: "1940-03-12",
-    category: "SUPERANNUATION",
-    basic: 9200,
-    since: "1998-04-01",
-    last4: "1101",
-  },
-  {
-    name: "Laxmi P. Sawant (synthetic)",
-    dob: "1944-11-02",
-    category: "FAMILY",
-    basic: 7500,
-    since: "2009-07-01",
-    last4: "1102",
-  },
-  {
-    name: "Narayan T. Kadam (synthetic)",
-    dob: "1946-12-20",
-    category: "SUPERANNUATION",
-    basic: 14350,
-    since: "2004-01-01",
-    last4: "1103",
-  },
-  {
-    name: "Sharad V. Naik (synthetic)",
-    dob: "1952-05-30",
-    category: "SUPERANNUATION",
-    basic: 18900,
-    since: "2010-06-01",
-    last4: "1104",
-  },
-  {
-    name: "Vasant G. Chavan (synthetic)",
-    dob: "1956-08-14",
-    category: "SUPERANNUATION",
-    basic: 22600,
-    since: "2014-09-01",
-    last4: "1105",
-  },
-  {
-    name: "Usha R. Mane (synthetic)",
-    dob: "1958-01-09",
-    category: "SUPERANNUATION",
-    basic: 24100,
-    cvp: 9640,
-    cvpFrom: "2016-02-01",
-    cvpTo: "2031-01-20",
-    since: "2016-02-01",
-    last4: "1106",
-  },
-  {
-    name: "Mohan S. Thorat (synthetic)",
-    dob: "1960-04-27",
-    category: "SUPERANNUATION",
-    basic: 31250,
-    cvp: 12500,
-    cvpFrom: "2018-05-01",
-    cvpTo: "2033-04-15",
-    since: "2018-05-01",
-    last4: "1107",
-  },
-  {
-    name: "Rekha D. Salunkhe (synthetic)",
-    dob: "1962-10-05",
-    category: "SUPERANNUATION",
-    basic: 35800,
-    cvp: 14320,
-    cvpFrom: "2020-11-01",
-    cvpTo: "2035-10-10",
-    since: "2020-11-01",
-    last4: "1108",
-  },
-  {
-    name: "Balaji K. Pujari (synthetic)",
-    dob: "1964-07-18",
-    category: "SUPERANNUATION",
-    basic: 39450,
-    cvp: 15780,
-    cvpFrom: "2022-08-01",
-    cvpTo: "2037-07-25",
-    since: "2022-08-01",
-    last4: "1109",
-  },
-  {
-    name: "Savita H. Lokhande (synthetic)",
-    dob: "1966-12-01",
-    category: "FAMILY",
-    basic: 21300,
-    since: "2023-03-01",
-    last4: "1110",
-  },
-  {
-    name: "Hemant J. Wagh (synthetic)",
-    dob: "1965-02-22",
-    category: "SUPERANNUATION",
-    basic: 42700,
-    cvp: 17080,
-    cvpFrom: "2023-04-01",
-    cvpTo: "2038-03-12",
-    since: "2023-04-01",
-    last4: "1111",
-  },
-  {
-    name: "Pushpa A. Gawade (synthetic)",
-    dob: "1946-11-15",
-    category: "FAMILY",
-    basic: 8650,
-    since: "2001-12-01",
-    last4: "1112",
-  },
-];
-
 function prevMonth(month: string): string {
   const [y, m] = month.split("-").map(Number) as [number, number];
   return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
@@ -502,6 +394,7 @@ export class DemoService {
     @Inject(RollService) private readonly roll: RollService,
     @Inject(WorkflowRuntime) private readonly wf: WorkflowRuntime,
     @Inject(AuditService) private readonly audit: AuditService,
+    @Inject(PensionersService) private readonly pensioners: PensionersService,
   ) {}
 
   async status() {
@@ -514,7 +407,383 @@ export class DemoService {
       `SELECT count(*)::text AS n FROM pensioners WHERE tenant_id = $1 AND source = 'DEMO'`,
       [t],
     );
-    return { demoCases: Number(c?.n ?? 0), demoPensioners: Number(p?.n ?? 0) };
+    const [lc] = await this.db.query<{ n: string }>(
+      `SELECT count(*)::text AS n FROM life_certificates WHERE tenant_id = $1`,
+      [t],
+    );
+    const legacyLoaded = await this.countLegacyPensioners();
+    return {
+      demoCases: Number(c?.n ?? 0),
+      demoPensioners: Number(p?.n ?? 0),
+      demoLcRows: Number(lc?.n ?? 0),
+      demoLegacyLoaded: legacyLoaded,
+      demoLegacyCatalog: DEMO_LEGACY_PENSIONER_COUNT,
+    };
+  }
+
+  private async countLegacyPensioners(): Promise<number> {
+    const t = this.db.tenantId;
+    const [row] = await this.db.query<{ n: string }>(
+      `SELECT count(*)::text AS n FROM pensioners WHERE tenant_id = $1 AND pensioner_no LIKE 'LEGACY/%'`,
+      [t],
+    );
+    return Number(row?.n ?? 0);
+  }
+
+  private async legacyPensionerNumbers(): Promise<Set<string>> {
+    const t = this.db.tenantId;
+    const rows = await this.db.query<{ pensioner_no: string }>(
+      `SELECT pensioner_no FROM pensioners WHERE tenant_id = $1 AND pensioner_no LIKE 'LEGACY/%'`,
+      [t],
+    );
+    return new Set(rows.map((r) => r.pensioner_no));
+  }
+
+  /** JSON catalog rows not yet inserted — merged in the pensioners list on SETUP/UAT. */
+  async legacyCatalogPreview(tenantStatus: string): Promise<PensionerCatalogPreviewView> {
+    if (tenantStatus === "LIVE") return { items: [] };
+    const cyc = await this.db.query<{ lc_due_month: number }>(
+      `SELECT lc_due_month FROM cycle_settings WHERE tenant_id = $1`,
+      [this.db.tenantId],
+    );
+    const cycleYear = lcCycleYear(cyc[0]?.lc_due_month ?? 11);
+    const loaded = await this.legacyPensionerNumbers();
+    const items = DEMO_LEGACY_PENSIONERS.filter((p) => !loaded.has(p.pensionerNo)).map((p) => ({
+      id: `catalog:${p.pensionerNo}`,
+      pensionerNo: p.pensionerNo,
+      ppoNo: p.pensionerNo,
+      name: p.name,
+      category: p.category,
+      payStatus: (p.payStatus ?? "ACTIVE") as "ACTIVE" | "DETACHED",
+      basicPension: String(p.basic),
+      commencementDate: p.commencementDate,
+      lcCycleYear: cycleYear,
+      lcStatus: "PENDING" as const,
+      lcReceivedOn: null,
+      lcSource: null,
+      lastBillMonth: demoLegacyLastBillMonth(p.pensionerNo),
+      lcExempt: false,
+      rowKind: "catalog" as const,
+      source: null,
+    }));
+    return { items };
+  }
+
+  async legacyPensionerLookup(tenantStatus: string, pensionerNo: string): Promise<LegacyPensionerLookupView> {
+    if (tenantStatus === "LIVE") throw forbidden("demo.tenantLive");
+    const entry = DEMO_LEGACY_PENSIONERS.find((p) => p.pensionerNo === pensionerNo);
+    if (!entry) throw notFound("pensioner.notFound");
+    const t = this.db.tenantId;
+    const existing = await this.db.query<{ id: string }>(
+      `SELECT id FROM pensioners WHERE tenant_id = $1 AND pensioner_no = $2`,
+      [t, pensionerNo],
+    );
+    if (existing[0]) {
+      const detail = await this.pensioners.get(existing[0].id);
+      return { inRegister: true, registerId: existing[0].id, detail };
+    }
+    return {
+      inRegister: false,
+      registerId: null,
+      detail: await this.catalogDetailFromJson(entry),
+    };
+  }
+
+  async ensureLegacyPensioner(
+    tenantStatus: string,
+    by: string,
+    pensionerNo: string,
+  ): Promise<EnsureLegacyPensionerResult> {
+    if (tenantStatus === "LIVE") throw forbidden("demo.tenantLive");
+    const entry = DEMO_LEGACY_PENSIONERS.find((p) => p.pensionerNo === pensionerNo);
+    if (!entry) throw notFound("pensioner.notFound");
+    const t = this.db.tenantId;
+    const existing = await this.db.query<{ id: string }>(
+      `SELECT id FROM pensioners WHERE tenant_id = $1 AND pensioner_no = $2`,
+      [t, pensionerNo],
+    );
+    let created = false;
+    let registerId: string;
+    if (existing[0]) {
+      registerId = existing[0].id;
+    } else {
+      const inserted = await this.insertOneLegacy(entry, by);
+      if (!inserted) {
+        const again = await this.db.query<{ id: string }>(
+          `SELECT id FROM pensioners WHERE tenant_id = $1 AND pensioner_no = $2`,
+          [t, pensionerNo],
+        );
+        if (!again[0]) throw conflict("demo.pensionerInsertFailed");
+        registerId = again[0].id;
+      } else {
+        registerId = inserted;
+        created = true;
+        await this.seedDemoLcForPensioner(registerId, by);
+      }
+    }
+    await this.seedDemoPaymentLinesIfEligible(pensionerNo, registerId, entry.basic, by);
+    try {
+      await this.roll.syncPensionerIntoPrepareRolls(entry.commencementDate, by);
+    } catch {
+      /* register row is valid; open-month roll can be regenerated later */
+    }
+    if (created) {
+      await this.audit.record({
+        action: "demo.legacyPensionerEnsured",
+        entityType: "pensioner",
+        entityId: registerId,
+        after: { pensionerNo, created: true },
+      });
+    }
+    return { id: registerId, created };
+  }
+
+  private async catalogDetailFromJson(entry: DemoLegacyPensioner): Promise<PensionerDetailView> {
+    const cyc = await this.db.query<{ lc_due_month: number }>(
+      `SELECT lc_due_month FROM cycle_settings WHERE tenant_id = $1`,
+      [this.db.tenantId],
+    );
+    const cycleYear = lcCycleYear(cyc[0]?.lc_due_month ?? 11);
+    const pay = entry.payStatus ?? "ACTIVE";
+    return {
+      id: `catalog:${entry.pensionerNo}`,
+      pensionerNo: entry.pensionerNo,
+      ppoNo: entry.pensionerNo,
+      name: entry.name,
+      category: entry.category,
+      payStatus: pay,
+      basicPension: String(entry.basic),
+      commencementDate: entry.commencementDate,
+      dateOfBirth: entry.dob,
+      bankAccountLast4: entry.bankAccountLast4 ?? null,
+      cvpAmount: String(entry.cvpAmount ?? 0),
+      cvpFrom: entry.cvpFrom ?? null,
+      cvpRestoredFrom: entry.cvpRestoredFrom ?? null,
+      source: "DEMO",
+      caseId: null,
+      rowKind: "catalog",
+      lcCycleYear: cycleYear,
+      lcStatus: "PENDING",
+      lcReceivedOn: null,
+      lcSource: null,
+      lastBillMonth: demoLegacyLastBillMonth(entry.pensionerNo),
+      lcExempt: false,
+      lcCycles: [],
+      pensionHistory: syntheticDemoPensionHistory(String(entry.basic), entry.pensionerNo),
+    };
+  }
+
+  /**
+   * Newly ensured catalog rows: prior-cycle LC only so staff can record the current cycle in UI.
+   */
+  private async seedDemoPaymentLinesIfEligible(
+    pensionerNo: string,
+    pensionerId: string,
+    basic: number,
+    by: string,
+  ) {
+    const lastBill = demoLegacyLastBillMonth(pensionerNo);
+    if (!lastBill) return;
+    const t = this.db.tenantId;
+    const months = [
+      { label: "2025-09", bill: "TMC-PB-DEMO-2509" },
+      { label: lastBill, bill: "TMC-PB-DEMO-2510" },
+    ];
+    const net = basic.toFixed(2);
+    for (const m of months) {
+      let roll = await this.db.query<{ id: string }>(
+        `SELECT id FROM roll_months WHERE tenant_id = $1 AND month = $2::date`,
+        [t, `${m.label}-01`],
+      );
+      let rollId = roll[0]?.id;
+      if (!rollId) {
+        roll = await this.db.query<{ id: string }>(
+          `INSERT INTO roll_months (tenant_id, month, status, bill_no, pensioner_count, gross, deductions, net, closed_at, created_by, updated_by)
+           VALUES ($1, $2::date, 'CLOSED', $3, 0, 0, 0, 0, now(), $4, $4)
+           RETURNING id`,
+          [t, `${m.label}-01`, m.bill, by],
+        );
+        rollId = roll[0]?.id;
+      }
+      if (!rollId) continue;
+      const line = await this.db.query(
+        `SELECT 1 FROM roll_lines WHERE tenant_id = $1 AND roll_month_id = $2 AND pensioner_id = $3`,
+        [t, rollId, pensionerId],
+      );
+      if (line.length) continue;
+      const components = JSON.stringify({ full_basic: net, net });
+      await this.db.query(
+        `INSERT INTO roll_lines (tenant_id, roll_month_id, pensioner_id, components, gross, deductions, net)
+         VALUES ($1, $2, $3, $4::jsonb, $5, 0, $5)
+         ON CONFLICT (roll_month_id, pensioner_id) DO NOTHING`,
+        [t, rollId, pensionerId, components, net],
+      );
+    }
+  }
+
+  private async seedDemoLcForPensioner(pensionerId: string, by: string) {
+    const t = this.db.tenantId;
+    const cyc = await this.db.query<{ lc_due_month: number }>(
+      `SELECT lc_due_month FROM cycle_settings WHERE tenant_id = $1`,
+      [t],
+    );
+    const py = lcCycleYear(cyc[0]?.lc_due_month ?? 11) - 1;
+    await this.db.query(
+      `INSERT INTO life_certificates
+         (tenant_id, pensioner_id, cycle_year, status, source, received_on, created_by, updated_by)
+       VALUES ($1, $2, $3, 'RECEIVED', 'OFFICE', $4::date, $5, $5)
+       ON CONFLICT (tenant_id, pensioner_id, cycle_year) DO NOTHING`,
+      [t, pensionerId, py, `${py}-11-18`, by],
+    );
+  }
+
+  /** Sample LC rows and one held pensioner for demo legacy registers (idempotent per cycle). */
+  private async seedDemoLc(by: string) {
+    const t = this.db.tenantId;
+    const cyc = await this.db.query<{ lc_due_month: number }>(
+      `SELECT lc_due_month FROM cycle_settings WHERE tenant_id = $1`,
+      [t],
+    );
+    const due = cyc[0]?.lc_due_month ?? 11;
+    const cy = lcCycleYear(due);
+    const py = cy - 1;
+    const rows = await this.db.query<{ id: string; pensioner_no: string }>(
+      `SELECT id, pensioner_no FROM pensioners WHERE tenant_id = $1 AND source = 'DEMO' ORDER BY pensioner_no`,
+      [t],
+    );
+    let i = 0;
+    for (const r of rows) {
+      i++;
+      await this.db.query(
+        `INSERT INTO life_certificates
+           (tenant_id, pensioner_id, cycle_year, status, source, received_on, created_by, updated_by)
+         VALUES ($1, $2, $3, 'RECEIVED', 'OFFICE', $4::date, $5, $5)
+         ON CONFLICT (tenant_id, pensioner_id, cycle_year) DO NOTHING`,
+        [t, r.id, py, `${py}-11-18`, by],
+      );
+      if (i % 3 === 0) {
+        await this.db.query(
+          `INSERT INTO life_certificates
+             (tenant_id, pensioner_id, cycle_year, status, source, received_on, provider_ref, created_by, updated_by)
+           VALUES ($1, $2, $3, 'RECEIVED', 'PROVIDER', $4::date, $5, $6, $6)
+           ON CONFLICT (tenant_id, pensioner_id, cycle_year) DO NOTHING`,
+          [t, r.id, cy, `${cy}-10-02`, `JP-DEMO-${String(i).padStart(3, "0")}`, by],
+        );
+      } else if (i % 5 === 0) {
+        await this.db.query(
+          `INSERT INTO life_certificates
+             (tenant_id, pensioner_id, cycle_year, status, source, received_on, created_by, updated_by)
+           VALUES ($1, $2, $3, 'RECEIVED', 'BANK', $4::date, $5, $5)
+           ON CONFLICT (tenant_id, pensioner_id, cycle_year) DO NOTHING`,
+          [t, r.id, cy, `${cy}-11-05`, by],
+        );
+      }
+    }
+  }
+
+  /** Backfill LC sample data when demo pensioners exist but no LC rows yet. */
+  async seedLc(tenantStatus: string, by: string) {
+    if (tenantStatus === "LIVE") throw forbidden("demo.tenantLive");
+    const t = this.db.tenantId;
+    const demoRows = await this.db.query<{ n: string }>(
+      `SELECT count(*)::text AS n FROM pensioners WHERE tenant_id = $1 AND source = 'DEMO'`,
+      [t],
+    );
+    const demoCount = Number(demoRows[0]?.n ?? 0);
+    if (demoCount === 0) throw conflict("demo.noPensioners");
+    const lcRows = await this.db.query<{ n: string }>(
+      `SELECT count(*)::text AS n FROM life_certificates WHERE tenant_id = $1`,
+      [t],
+    );
+    if (Number(lcRows[0]?.n ?? 0) > 0) throw conflict("demo.lcAlreadySeeded");
+    await this.seedDemoLc(by);
+    await this.audit.record({
+      action: "demo.lcSeeded",
+      entityType: "tenant",
+      entityId: t,
+      after: { pensioners: demoCount },
+    });
+    return { ok: true as const, pensioners: demoCount };
+  }
+
+  /** Legacy synthetic pensioners only (no cases or rolls). For empty /pensioners in SETUP/UAT. */
+  async seedPensionersOnly(tenantStatus: string, by: string) {
+    if (tenantStatus === "LIVE") throw forbidden("demo.tenantLive");
+    const t = this.db.tenantId;
+    const added = await this.insertLegacyPensioners(by);
+    const legacyLoaded = await this.countLegacyPensioners();
+    if (added === 0 && legacyLoaded >= DEMO_LEGACY_PENSIONER_COUNT) {
+      throw conflict("demo.pensionersExist");
+    }
+    for (const entry of DEMO_LEGACY_PENSIONERS) {
+      const row = await this.db.query<{ id: string }>(
+        `SELECT id FROM pensioners WHERE tenant_id = $1 AND pensioner_no = $2`,
+        [t, entry.pensionerNo],
+      );
+      if (row[0]) {
+        await this.seedDemoPaymentLinesIfEligible(entry.pensionerNo, row[0].id, entry.basic, by);
+      }
+    }
+    await this.seedDemoLc(by);
+    const total = await this.db.query<{ n: string }>(
+      `SELECT count(*)::text AS n FROM pensioners WHERE tenant_id = $1 AND source = 'DEMO'`,
+      [t],
+    );
+    await this.audit.record({
+      action: "demo.pensionersSeeded",
+      entityType: "tenant",
+      entityId: t,
+      after: {
+        added,
+        legacyLoaded,
+        total: Number(total[0]?.n ?? 0),
+        catalog: DEMO_LEGACY_PENSIONER_COUNT,
+      },
+    });
+    return {
+      ok: true as const,
+      added,
+      legacyLoaded,
+      total: Number(total[0]?.n ?? 0),
+      catalog: DEMO_LEGACY_PENSIONER_COUNT,
+    };
+  }
+
+  private async insertOneLegacy(entry: DemoLegacyPensioner, by: string): Promise<string | null> {
+    const t = this.db.tenantId;
+    const status = entry.payStatus ?? "ACTIVE";
+    const r = await this.db.query<{ id: string }>(
+      `INSERT INTO pensioners (tenant_id, pensioner_no, ppo_no, name, date_of_birth, category, status, basic_pension,
+              cvp_amount, cvp_from, cvp_restored_from, commencement_date, bank_account_last4, source, created_by, updated_by)
+       VALUES ($1,$2,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'DEMO',$13,$13)
+       ON CONFLICT (tenant_id, pensioner_no) DO NOTHING
+       RETURNING id`,
+      [
+        t,
+        entry.pensionerNo,
+        entry.name,
+        entry.dob,
+        entry.category,
+        status,
+        entry.basic,
+        entry.cvpAmount ?? 0,
+        entry.cvpFrom ?? null,
+        entry.cvpRestoredFrom ?? null,
+        entry.commencementDate,
+        entry.bankAccountLast4 ?? null,
+        by,
+      ],
+    );
+    return r[0]?.id ?? null;
+  }
+
+  private async insertLegacyPensioners(by: string): Promise<number> {
+    let added = 0;
+    for (const l of DEMO_LEGACY_PENSIONERS) {
+      const id = await this.insertOneLegacy(l, by);
+      if (id) added += 1;
+    }
+    return added;
   }
 
   /** Principal of the first active sample user holding a posting with this designation code. */
@@ -565,30 +834,8 @@ export class DemoService {
       return p;
     };
 
-    // 1. Opening roll: synthetic legacy pensioners.
-    let n = 0;
-    for (const l of LEGACY) {
-      n++;
-      await this.db.query(
-        `INSERT INTO pensioners (tenant_id, pensioner_no, ppo_no, name, date_of_birth, category, basic_pension, cvp_amount,
-                cvp_from, cvp_restored_from, commencement_date, bank_account_last4, source, created_by, updated_by)
-         VALUES ($1,$2,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'DEMO',$12,$12) ON CONFLICT DO NOTHING`,
-        [
-          t,
-          `LEGACY/${String(n).padStart(4, "0")}`,
-          l.name,
-          l.dob,
-          l.category,
-          l.basic,
-          l.cvp ?? 0,
-          l.cvpFrom ?? null,
-          l.cvpTo ?? null,
-          l.since,
-          l.last4,
-          by,
-        ],
-      );
-    }
+    await this.insertLegacyPensioners(by);
+    await this.seedDemoLc(by);
 
     // 2. Last month's bill, run end to end and closed, so this month has something to compare with.
     const thisMonth = this.wf.today().slice(0, 7);
@@ -644,9 +891,9 @@ export class DemoService {
       action: "demo.loaded",
       entityType: "tenant",
       entityId: t,
-      after: { cases: created.length, pensioners: LEGACY.length, months: [lastMonth, thisMonth] },
+      after: { cases: created.length, pensioners: DEMO_LEGACY_PENSIONER_COUNT, months: [lastMonth, thisMonth] },
     });
-    return { cases: created, pensioners: LEGACY.length, months: [lastMonth, thisMonth] };
+    return { cases: created, pensioners: DEMO_LEGACY_PENSIONER_COUNT, months: [lastMonth, thisMonth] };
   }
 
   /** Runs one month through every stage of MONTHLY_BILL, recording the treasury as paid. */

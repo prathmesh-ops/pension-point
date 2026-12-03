@@ -1,0 +1,506 @@
+{
+  "version": 1,
+  "pensioners": [
+    {
+      "pensionerNo": "LEGACY/0001",
+      "name": "Gopal N. Joshi (synthetic)",
+      "dob": "1940-03-12",
+      "category": "SUPERANNUATION",
+      "basic": 9200,
+      "commencementDate": "1998-04-01",
+      "bankAccountLast4": "1100"
+    },
+    {
+      "pensionerNo": "LEGACY/0002",
+      "name": "Laxmi P. Sawant (synthetic)",
+      "dob": "1944-11-02",
+      "category": "FAMILY",
+      "basic": 7500,
+      "commencementDate": "2009-07-01",
+      "bankAccountLast4": "1101"
+    },
+    {
+      "pensionerNo": "LEGACY/0003",
+      "name": "Narayan T. Kadam (synthetic)",
+      "dob": "1946-12-20",
+      "category": "SUPERANNUATION",
+      "basic": 14350,
+      "commencementDate": "2004-01-01",
+      "bankAccountLast4": "1102",
+      "payStatus": "DETACHED"
+    },
+    {
+      "pensionerNo": "LEGACY/0004",
+      "name": "Sharad V. Naik (synthetic)",
+      "dob": "1952-05-30",
+      "category": "SUPERANNUATION",
+      "basic": 18900,
+      "commencementDate": "2010-06-01",
+      "bankAccountLast4": "1103"
+    },
+    {
+      "pensionerNo": "LEGACY/0005",
+      "name": "Vasant G. Chavan (synthetic)",
+      "dob": "1956-08-14",
+      "category": "SUPERANNUATION",
+      "basic": 22600,
+      "commencementDate": "2014-09-01",
+      "bankAccountLast4": "1104"
+    },
+    {
+      "pensionerNo": "LEGACY/0006",
+      "name": "Usha R. Mane (synthetic)",
+      "dob": "1958-01-09",
+      "category": "SUPERANNUATION",
+      "basic": 24100,
+      "commencementDate": "2016-02-01",
+      "bankAccountLast4": "1105",
+      "cvpAmount": 9640,
+      "cvpFrom": "2016-02-01",
+      "cvpRestoredFrom": "2031-01-20"
+    },
+    {
+      "pensionerNo": "LEGACY/0007",
+      "name": "Mohan S. Thorat (synthetic)",
+      "dob": "1960-04-27",
+      "category": "SUPERANNUATION",
+      "basic": 31250,
+      "commencementDate": "2018-05-01",
+      "bankAccountLast4": "1106",
+      "cvpAmount": 12500,
+      "cvpFrom": "2018-05-01",
+      "cvpRestoredFrom": "2033-04-15"
+    },
+    {
+      "pensionerNo": "LEGACY/0008",
+      "name": "Rekha D. Salunkhe (synthetic)",
+      "dob": "1962-10-05",
+      "category": "SUPERANNUATION",
+      "basic": 35800,
+      "commencementDate": "2020-11-01",
+      "bankAccountLast4": "1107",
+      "cvpAmount": 14320,
+      "cvpFrom": "2020-11-01",
+      "cvpRestoredFrom": "2035-10-10"
+    },
+    {
+      "pensionerNo": "LEGACY/0009",
+      "name": "Balaji K. Pujari (synthetic)",
+      "dob": "1964-07-18",
+      "category": "SUPERANNUATION",
+      "basic": 39450,
+      "commencementDate": "2022-08-01",
+      "bankAccountLast4": "1108",
+      "cvpAmount": 15780,
+      "cvpFrom": "2022-08-01",
+      "cvpRestoredFrom": "2037-07-25"
+    },
+    {
+      "pensionerNo": "LEGACY/0010",
+      "name": "Savita H. Lokhande (synthetic)",
+      "dob": "1966-12-01",
+      "category": "FAMILY",
+      "basic": 21300,
+      "commencementDate": "2023-03-01",
+      "bankAccountLast4": "1109"
+    },
+    {
+      "pensionerNo": "LEGACY/0011",
+      "name": "Hemant J. Wagh (synthetic)",
+      "dob": "1965-02-22",
+      "category": "SUPERANNUATION",
+      "basic": 42700,
+      "commencementDate": "2023-04-01",
+      "bankAccountLast4": "1110",
+      "cvpAmount": 17080,
+      "cvpFrom": "2023-04-01",
+      "cvpRestoredFrom": "2038-03-12"
+    },
+    {
+      "pensionerNo": "LEGACY/0012",
+      "name": "Pushpa A. Gawade (synthetic)",
+      "dob": "1946-11-15",
+      "category": "FAMILY",
+      "basic": 8650,
+      "commencementDate": "2001-12-01",
+      "bankAccountLast4": "1111"
+    },
+    {
+      "pensionerNo": "LEGACY/0013",
+      "name": "Anil D. Deshmukh (synthetic)",
+      "dob": "1950-06-18",
+      "category": "SUPERANNUATION",
+      "basic": 16800,
+      "commencementDate": "2008-03-01",
+      "bankAccountLast4": "1112"
+    },
+    {
+      "pensionerNo": "LEGACY/0014",
+      "name": "Sunanda K. Bhosale (synthetic)",
+      "dob": "1955-09-22",
+      "category": "FAMILY",
+      "basic": 11200,
+      "commencementDate": "2012-07-01",
+      "bankAccountLast4": "1113"
+    },
+    {
+      "pensionerNo": "LEGACY/0015",
+      "name": "Ramesh V. More (synthetic)",
+      "dob": "1957-12-03",
+      "category": "SUPERANNUATION",
+      "basic": 25400,
+      "commencementDate": "2015-05-01",
+      "bankAccountLast4": "1114"
+    },
+    {
+      "pensionerNo": "LEGACY/0016",
+      "name": "Kamala S. Jadhav (synthetic)",
+      "dob": "1948-01-30",
+      "category": "FAMILY",
+      "basic": 9800,
+      "commencementDate": "2005-11-01",
+      "bankAccountLast4": "1115"
+    },
+    {
+      "pensionerNo": "LEGACY/0017",
+      "name": "Dinesh P. Kulkarni (synthetic)",
+      "dob": "1959-08-07",
+      "category": "SUPERANNUATION",
+      "basic": 28750,
+      "commencementDate": "2017-02-01",
+      "bankAccountLast4": "1116",
+      "cvpAmount": 11500,
+      "cvpFrom": "2017-03-01",
+      "cvpRestoredFrom": "2032-02-20"
+    },
+    {
+      "pensionerNo": "LEGACY/0018",
+      "name": "Vijaya R. Patil (synthetic)",
+      "dob": "1961-04-14",
+      "category": "SUPERANNUATION",
+      "basic": 33100,
+      "commencementDate": "2019-06-01",
+      "bankAccountLast4": "1117",
+      "cvpAmount": 13240,
+      "cvpFrom": "2019-07-01",
+      "cvpRestoredFrom": "2034-06-15"
+    },
+    {
+      "pensionerNo": "LEGACY/0019",
+      "name": "Subhash M. Gaikwad (synthetic)",
+      "dob": "1963-11-28",
+      "category": "SUPERANNUATION",
+      "basic": 37200,
+      "commencementDate": "2021-09-01",
+      "bankAccountLast4": "1118",
+      "cvpAmount": 14880,
+      "cvpFrom": "2021-10-01",
+      "cvpRestoredFrom": "2036-09-20"
+    },
+    {
+      "pensionerNo": "LEGACY/0020",
+      "name": "Meena A. Pawar (synthetic)",
+      "dob": "1967-07-05",
+      "category": "FAMILY",
+      "basic": 19800,
+      "commencementDate": "2022-12-01",
+      "bankAccountLast4": "1119"
+    },
+    {
+      "pensionerNo": "LEGACY/0021",
+      "name": "Sachin T. Shelar (synthetic)",
+      "dob": "1968-02-19",
+      "category": "SUPERANNUATION",
+      "basic": 40100,
+      "commencementDate": "2023-08-01",
+      "bankAccountLast4": "1120",
+      "cvpAmount": 16040,
+      "cvpFrom": "2023-09-01",
+      "cvpRestoredFrom": "2038-08-28"
+    },
+    {
+      "pensionerNo": "LEGACY/0022",
+      "name": "Asha G. Yadav (synthetic)",
+      "dob": "1942-05-11",
+      "category": "FAMILY",
+      "basic": 8900,
+      "commencementDate": "2003-04-01",
+      "bankAccountLast4": "1121"
+    },
+    {
+      "pensionerNo": "LEGACY/0023",
+      "name": "Prakash B. Shinde (synthetic)",
+      "dob": "1951-10-25",
+      "category": "VOLUNTARY",
+      "basic": 17650,
+      "commencementDate": "2011-01-01",
+      "bankAccountLast4": "1122"
+    },
+    {
+      "pensionerNo": "LEGACY/0024",
+      "name": "Nirmala H. Rane (synthetic)",
+      "dob": "1953-12-08",
+      "category": "FAMILY",
+      "basic": 10450,
+      "commencementDate": "2013-10-01",
+      "bankAccountLast4": "1123"
+    },
+    {
+      "pensionerNo": "LEGACY/0025",
+      "name": "Vinod C. Sonawane (synthetic)",
+      "dob": "1954-03-17",
+      "category": "SUPERANNUATION",
+      "basic": 20100,
+      "commencementDate": "2014-02-01",
+      "bankAccountLast4": "1124"
+    },
+    {
+      "pensionerNo": "LEGACY/0026",
+      "name": "Sunita J. Dabholkar (synthetic)",
+      "dob": "1969-06-30",
+      "category": "SUPERANNUATION",
+      "basic": 41500,
+      "commencementDate": "2024-01-01",
+      "bankAccountLast4": "1125",
+      "cvpAmount": 16600,
+      "cvpFrom": "2024-02-01",
+      "cvpRestoredFrom": "2039-01-25"
+    },
+    {
+      "pensionerNo": "LEGACY/0027",
+      "name": "Rajendra L. Mhase (synthetic)",
+      "dob": "1943-08-21",
+      "category": "INVALID",
+      "basic": 6800,
+      "commencementDate": "2000-06-01",
+      "bankAccountLast4": "1126"
+    },
+    {
+      "pensionerNo": "LEGACY/0028",
+      "name": "Chhaya N. Bhandare (synthetic)",
+      "dob": "1947-02-14",
+      "category": "FAMILY",
+      "basic": 7200,
+      "commencementDate": "2006-09-01",
+      "bankAccountLast4": "1127"
+    },
+    {
+      "pensionerNo": "LEGACY/0029",
+      "name": "Mahesh K. Gunjal (synthetic)",
+      "dob": "1958-11-09",
+      "category": "SUPERANNUATION",
+      "basic": 26800,
+      "commencementDate": "2016-08-01",
+      "bankAccountLast4": "1128"
+    },
+    {
+      "pensionerNo": "LEGACY/0030",
+      "name": "Shobha P. Chougule (synthetic)",
+      "dob": "1960-01-27",
+      "category": "FAMILY",
+      "basic": 14200,
+      "commencementDate": "2018-04-01",
+      "bankAccountLast4": "1129"
+    },
+    {
+      "pensionerNo": "LEGACY/0031",
+      "name": "Ganesh R. Taral (synthetic)",
+      "dob": "1962-07-16",
+      "category": "SUPERANNUATION",
+      "basic": 34500,
+      "commencementDate": "2020-03-01",
+      "bankAccountLast4": "1130",
+      "cvpAmount": 13800,
+      "cvpFrom": "2020-04-01",
+      "cvpRestoredFrom": "2035-03-18"
+    },
+    {
+      "pensionerNo": "LEGACY/0032",
+      "name": "Lata M. Kendre (synthetic)",
+      "dob": "1964-09-03",
+      "category": "FAMILY",
+      "basic": 18700,
+      "commencementDate": "2021-11-01",
+      "bankAccountLast4": "1131"
+    },
+    {
+      "pensionerNo": "LEGACY/0033",
+      "name": "Deepak S. Phadke (synthetic)",
+      "dob": "1965-12-22",
+      "category": "SUPERANNUATION",
+      "basic": 38800,
+      "commencementDate": "2022-06-01",
+      "bankAccountLast4": "1132",
+      "cvpAmount": 15520,
+      "cvpFrom": "2022-07-01",
+      "cvpRestoredFrom": "2037-06-30"
+    },
+    {
+      "pensionerNo": "LEGACY/0034",
+      "name": "Sandhya V. Kambale (synthetic)",
+      "dob": "1966-04-08",
+      "category": "FAMILY",
+      "basic": 20500,
+      "commencementDate": "2023-01-01",
+      "bankAccountLast4": "1133"
+    },
+    {
+      "pensionerNo": "LEGACY/0035",
+      "name": "Arun J. Memane (synthetic)",
+      "dob": "1967-10-31",
+      "category": "SUPERANNUATION",
+      "basic": 43900,
+      "commencementDate": "2023-10-01",
+      "bankAccountLast4": "1134",
+      "cvpAmount": 17560,
+      "cvpFrom": "2023-11-01",
+      "cvpRestoredFrom": "2038-10-20"
+    },
+    {
+      "pensionerNo": "LEGACY/0036",
+      "name": "Vijay K. Bhosale (synthetic)",
+      "dob": "1968-02-14",
+      "category": "FAMILY",
+      "basic": 22100,
+      "commencementDate": "2024-02-01",
+      "bankAccountLast4": "1135"
+    },
+    {
+      "pensionerNo": "LEGACY/0037",
+      "name": "Prakash R. Wagh (synthetic)",
+      "dob": "1969-06-25",
+      "category": "SUPERANNUATION",
+      "basic": 46200,
+      "commencementDate": "2024-05-01",
+      "bankAccountLast4": "1136",
+      "cvpAmount": 18480,
+      "cvpFrom": "2024-06-01",
+      "cvpRestoredFrom": "2039-05-12"
+    },
+    {
+      "pensionerNo": "LEGACY/0038",
+      "name": "Rekha S. Patil (synthetic)",
+      "dob": "1970-08-09",
+      "category": "VOLUNTARY",
+      "basic": 19800,
+      "commencementDate": "2024-07-01",
+      "bankAccountLast4": "1137"
+    },
+    {
+      "pensionerNo": "LEGACY/0039",
+      "name": "Suresh M. Chavan (synthetic)",
+      "dob": "1971-01-17",
+      "category": "SUPERANNUATION",
+      "basic": 41500,
+      "commencementDate": "2024-09-01",
+      "bankAccountLast4": "1138",
+      "payStatus": "DETACHED"
+    },
+    {
+      "pensionerNo": "LEGACY/0040",
+      "name": "Usha D. More (synthetic)",
+      "dob": "1972-03-28",
+      "category": "FAMILY",
+      "basic": 17650,
+      "commencementDate": "2024-11-01",
+      "bankAccountLast4": "1139"
+    },
+    {
+      "pensionerNo": "LEGACY/0041",
+      "name": "Rajendra V. Jadhav (synthetic)",
+      "dob": "1963-11-05",
+      "category": "SUPERANNUATION",
+      "basic": 32800,
+      "commencementDate": "2019-08-01",
+      "bankAccountLast4": "1140"
+    },
+    {
+      "pensionerNo": "LEGACY/0042",
+      "name": "Nirmala P. Deshpande (synthetic)",
+      "dob": "1958-04-19",
+      "category": "FAMILY",
+      "basic": 16200,
+      "commencementDate": "2016-12-01",
+      "bankAccountLast4": "1141"
+    },
+    {
+      "pensionerNo": "LEGACY/0043",
+      "name": "Anil T. Ghadge (synthetic)",
+      "dob": "1955-07-07",
+      "category": "INVALID",
+      "basic": 25400,
+      "commencementDate": "2014-03-01",
+      "bankAccountLast4": "1142"
+    },
+    {
+      "pensionerNo": "LEGACY/0044",
+      "name": "Meena K. Salunkhe (synthetic)",
+      "dob": "1960-09-21",
+      "category": "SUPERANNUATION",
+      "basic": 29100,
+      "commencementDate": "2017-06-01",
+      "bankAccountLast4": "1143",
+      "cvpAmount": 11640,
+      "cvpFrom": "2017-07-01",
+      "cvpRestoredFrom": "2032-06-15"
+    },
+    {
+      "pensionerNo": "LEGACY/0045",
+      "name": "Babasaheb N. Pawar (synthetic)",
+      "dob": "1948-12-11",
+      "category": "SUPERANNUATION",
+      "basic": 11800,
+      "commencementDate": "2006-04-01",
+      "bankAccountLast4": "1144"
+    },
+    {
+      "pensionerNo": "LEGACY/0046",
+      "name": "Kavita R. Shinde (synthetic)",
+      "dob": "1966-05-03",
+      "category": "FAMILY",
+      "basic": 19900,
+      "commencementDate": "2021-03-01",
+      "bankAccountLast4": "1145"
+    },
+    {
+      "pensionerNo": "LEGACY/0047",
+      "name": "Harish G. Lokhande (synthetic)",
+      "dob": "1961-10-16",
+      "category": "SUPERANNUATION",
+      "basic": 31200,
+      "commencementDate": "2018-09-01",
+      "bankAccountLast4": "1146",
+      "payStatus": "DETACHED"
+    },
+    {
+      "pensionerNo": "LEGACY/0048",
+      "name": "Sunita A. Bhoir (synthetic)",
+      "dob": "1973-06-30",
+      "category": "VOLUNTARY",
+      "basic": 22800,
+      "commencementDate": "2025-01-01",
+      "bankAccountLast4": "1147"
+    },
+    {
+      "pensionerNo": "LEGACY/0049",
+      "name": "Mangesh L. Kulkarni (synthetic)",
+      "dob": "1967-08-12",
+      "category": "SUPERANNUATION",
+      "basic": 36700,
+      "commencementDate": "2020-10-01",
+      "bankAccountLast4": "1148",
+      "cvpAmount": 14680,
+      "cvpFrom": "2020-11-01",
+      "cvpRestoredFrom": "2035-10-08"
+    },
+    {
+      "pensionerNo": "LEGACY/0050",
+      "name": "Vandana S. Rane (synthetic)",
+      "dob": "1974-02-02",
+      "category": "FAMILY",
+      "basic": 21200,
+      "commencementDate": "2025-03-01",
+      "bankAccountLast4": "1149"
+    }
+  ]
+}

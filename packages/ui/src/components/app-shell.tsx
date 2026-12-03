@@ -29,7 +29,14 @@ export interface AppShellProps {
   };
   /** UAT / DRAFT badge text; omitted when live. */
   environmentLabel?: string;
-  user?: { name: string; designation: string };
+  user?: {
+    name: string;
+    designation?: string;
+    /** Permission role(s), shown in the header. */
+    role?: string;
+  };
+  /** Optional label above the role line in the header, e.g. "Role". */
+  roleHeading?: string;
   /** Right side of the header: language toggle, posting switcher, sign out. */
   headerActions?: ReactNode;
   nav: NavSection[];
@@ -49,6 +56,7 @@ export function AppShell({
   tenant,
   environmentLabel,
   user,
+  roleHeading,
   headerActions,
   nav,
   navLabel,
@@ -127,7 +135,7 @@ export function AppShell({
               className="fixed inset-y-0 left-0 z-50 w-[min(85vw,20rem)] overflow-y-auto bg-surface p-3 shadow-xl duration-200 data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:animate-in data-[state=open]:slide-in-from-left"
             >
               <D.Title className="px-3 py-2 font-semibold">{tenant.productName}</D.Title>
-              <nav aria-label={navLabel}>{navList(() => setOpen(false))}</nav>
+              <nav aria-label={navLabel}>{navList()}</nav>
             </D.Content>
           </D.Portal>
         </D.Root>
@@ -154,9 +162,21 @@ export function AppShell({
         ) : null}
         <span className="flex-1" />
         {user ? (
-          <span className="hidden text-right leading-tight md:block">
-            <span className="block text-sm font-semibold">{user.name}</span>
-            <span className="block text-sm opacity-85">{user.designation}</span>
+          <span className="hidden max-w-[14rem] text-right leading-tight sm:block">
+            <span className="block truncate text-sm font-semibold">{user.name}</span>
+            {user.role ? (
+              <>
+                {roleHeading ? (
+                  <span className="block text-xs font-semibold tracking-wide uppercase opacity-70">
+                    {roleHeading}
+                  </span>
+                ) : null}
+                <span className="block truncate text-sm font-semibold opacity-95">{user.role}</span>
+              </>
+            ) : null}
+            {user.designation ? (
+              <span className="block truncate text-sm opacity-80">{user.designation}</span>
+            ) : null}
           </span>
         ) : null}
         {headerActions}

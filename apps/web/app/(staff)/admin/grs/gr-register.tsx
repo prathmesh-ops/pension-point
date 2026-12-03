@@ -4,7 +4,7 @@
  * GR configuration (story 1.7, brief Part 3 §3.1). The register lists the state GRs staged in the
  * Maharashtra baseline (adopt with the corporation's own date, or decline with a reason) and the
  * GRs the corporation records itself, old or new, with the rules each one changes. Every decision
- * needs a second user. A second tab shows every rule in force on any date and the GR behind it.
+ * needs a second user. Rules in force on a date live at /admin/grs/in-force.
  */
 import {
   PENSION_CATEGORIES,
@@ -25,16 +25,14 @@ import {
   PageHeader,
   Select,
   StatusChip,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
   formatInr,
   type StatusTone,
 } from "@pp/ui";
 import type { ColumnDef } from "@tanstack/react-table";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Notice,
   ReasonDialog,
@@ -98,20 +96,20 @@ export function GrRegister() {
   const t = useTranslations();
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader eyebrow={t("admin.eyebrow")} title={t("admin.grs.title")} />
-      <p className="max-w-3xl text-ink-muted">{t("admin.grs.intro")}</p>
-      <Tabs defaultValue="register">
-        <TabsList>
-          <TabsTrigger value="register">{t("admin.grs.tabRegister")}</TabsTrigger>
-          <TabsTrigger value="inForce">{t("admin.grs.tabInForce")}</TabsTrigger>
-        </TabsList>
-        <TabsContent value="register">
-          <RegisterTab />
-        </TabsContent>
-        <TabsContent value="inForce">
-          <InForceTab />
-        </TabsContent>
-      </Tabs>
+      <PageHeader eyebrow={t("admin.eyebrow")} title={t("admin.nav.grRegister")} />
+      <p className="max-w-2xl text-sm text-ink-muted">{t("admin.grs.introShort")}</p>
+      <RegisterTab />
+    </div>
+  );
+}
+
+export function GrInForce() {
+  const t = useTranslations();
+  return (
+    <div className="flex flex-col gap-4">
+      <PageHeader eyebrow={t("admin.eyebrow")} title={t("admin.nav.grInForce")} />
+      <p className="max-w-2xl text-sm text-ink-muted">{t("admin.grs.inForceIntroShort")}</p>
+      <InForceTab />
     </div>
   );
 }
@@ -126,8 +124,14 @@ function RegisterTab() {
   const [type, setType] = useState("");
   const [state, setState] = useState("");
   const [open, setOpen] = useState<GrRegisterEntry | null>(null);
-  const [creating, setCreating] = useState(false);
   const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const search = useSearchParams();
+  useEffect(() => {
+    if (search.get("saved") === "draft") {
+      setMsg({ kind: "ok", text: t("admin.grs.savedDraft") });
+      void list.reload();
+    }
+  }, [search, t, list]);
 
   const rows = useMemo(
     () =>
@@ -213,7 +217,7 @@ function RegisterTab() {
   return (
     <div className="flex flex-col gap-4 pt-4">
       <div className="flex flex-wrap items-end gap-3">
-        <Field label={t("admin.grs.type")} className="w-56">
+        <Field compact label={t("admin.grs.type")} className="w-56">
           <Select value={type} onChange={(e) => setType(e.target.value)}>
             <option value="">{t("admin.grs.all")}</option>
             {[
@@ -232,7 +236,7 @@ function RegisterTab() {
             ))}
           </Select>
         </Field>
-        <Field label={t("admin.status")} className="w-56">
+        <Field compact label={t("admin.status")} className="w-56">
           <Select value={state} onChange={(e) => setState(e.target.value)}>
             <option value="">{t("admin.grs.all")}</option>
             {Object.keys(STATE_TONE).map((x) => (
@@ -244,7 +248,9 @@ function RegisterTab() {
         </Field>
         <div className="grow" />
         {can("rules.edit") ? (
-          <Button onClick={() => setCreating(true)}>{t("admin.grs.record")}</Button>
+          <Button asChild>
+            <Link href="/admin/grs/record">{t("admin.grs.record")}</Link>
+          </Button>
         ) : null}
       </div>
       {msg ? <Notice kind={msg.kind}>{msg.text}</Notice> : null}
@@ -261,16 +267,6 @@ function RegisterTab() {
           }}
         />
       ) : null}
-      <TenantGrDialog
-        open={creating}
-        onOpenChange={setCreating}
-        catalogue={catalogue.data ?? []}
-        onSaved={(text) => {
-          setCreating(false);
-          setMsg({ kind: "ok", text });
-          void list.reload();
-        }}
-      />
     </div>
   );
 }
@@ -762,17 +758,16 @@ function InForceTab() {
     [t, keyLabel, valueText],
   );
   return (
-    <div className="flex flex-col gap-4 pt-4">
-      <p className="max-w-3xl text-ink-muted">{t("admin.grs.inForceIntro")}</p>
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-3">
-        <Field label={t("admin.grs.eventDate")} className="w-56">
+        <Field compact label={t("admin.grs.eventDate")} className="w-56">
           <Input
             type="date"
             value={date}
             onChange={(e) => e.target.value && setDate(e.target.value)}
           />
         </Field>
-        <Field label={t("admin.grs.category")} className="w-64">
+        <Field compact label={t("admin.grs.category")} className="w-64">
           <Select value={category} onChange={(e) => setCategory(e.target.value)}>
             <option value="">{t("admin.grs.allCategories")}</option>
             {PENSION_CATEGORIES.map((c) => (

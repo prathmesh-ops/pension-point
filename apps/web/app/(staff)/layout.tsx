@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { ServerUnavailable } from "../../components/server-unavailable";
 import { StaffShell } from "../../components/staff-shell";
 import { getQueueCount, getSession } from "../../lib/api-server";
+import { roleLabels } from "../../lib/role-label";
 import { getTenantShell } from "../../lib/tenant";
 
 /**
@@ -32,16 +33,18 @@ export default async function StaffLayout({ children }: { children: ReactNode })
   const t = await getTranslations();
   const live = tenant.status === "LIVE";
   const own = me.postings.find((p) => !p.delegated) ?? me.postings[0];
-  const roleCode = own?.roleCodes[0];
-  const roleLabel =
-    roleCode && t.has(`roles.${roleCode}`) ? t(`roles.${roleCode}`) : t("roles.other");
+  const roleLine = roleLabels(own?.roleCodes ?? [], t, (key) => t.has(key));
+  const designation =
+    locale === "mr"
+      ? (own?.designationNameMr ?? own?.designationNameEn ?? "")
+      : (own?.designationNameEn ?? own?.designationNameMr ?? "");
   return (
     <>
       <StaffShell
         tenantCode={tenant.code}
         productName={locale === "mr" ? tenant.productNameMr : tenant.productNameEn}
         logoSrc={tenant.logoSrc}
-        user={{ name: me.user.name, designation: roleLabel }}
+        user={{ name: me.user.name, role: roleLine, designation }}
         permissions={me.permissions}
         {...(live ? {} : { environmentLabel: t("common.draftSample") })}
         {...(queueCount ? { queueCount } : {})}
