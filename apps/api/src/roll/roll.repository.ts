@@ -22,6 +22,7 @@ export interface RollMonthRow {
   closed_at: Date | null;
   engine_version: string | null;
   version: number;
+  flagged_count?: number;
 }
 
 export interface PensionerRow {
@@ -68,7 +69,14 @@ export class RollRepository {
 
   months(): Promise<RollMonthRow[]> {
     return this.db.query<RollMonthRow>(
-      `SELECT ${MONTH_COLS} FROM roll_months WHERE tenant_id = $1 ORDER BY month DESC`,
+      `SELECT ${MONTH_COLS},
+              (SELECT count(*)::int FROM roll_lines rl
+                WHERE rl.tenant_id = roll_months.tenant_id
+                  AND rl.roll_month_id = roll_months.id
+                  AND COALESCE(array_length(rl.change_reasons, 1), 0) > 0) AS flagged_count
+         FROM roll_months
+        WHERE tenant_id = $1
+        ORDER BY month DESC`,
       [this.t],
     );
   }

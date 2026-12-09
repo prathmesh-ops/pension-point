@@ -36,7 +36,10 @@ export function SessionActions({ tenantCode }: { tenantCode: string }) {
         const r = await api(tenantCode, "/auth/refresh", { method: "POST" });
         const code = (r.body as { code?: string } | null)?.code;
         if (r.ok || r.status === 204 || code === "auth.refreshRace") return;
-        if (r.status === 403 && (code === "auth.csrf" || (r.body as { message?: string })?.message === "errors.auth.csrf")) {
+        if (
+          r.status === 403 &&
+          (code === "auth.csrf" || (r.body as { message?: string })?.message === "errors.auth.csrf")
+        ) {
           const retry = await api(tenantCode, "/auth/refresh", { method: "POST" });
           if (retry.ok || retry.status === 204) return;
         }
@@ -64,10 +67,12 @@ export function SessionActions({ tenantCode }: { tenantCode: string }) {
           window.location.assign("/login");
         }
       }}
-      className="flex min-h-11 items-center gap-2 rounded-md border border-current/30 px-3 text-sm font-semibold hover:bg-white/10"
+      aria-label={t("signOut")}
+      title={t("signOut")}
+      className="grid size-10 place-items-center rounded-xl border border-line bg-surface text-ink-muted shadow-2xs transition-colors hover:bg-sunken hover:text-ink"
     >
       <LogOut className="size-4" aria-hidden />
-      <span className="max-sm:sr-only">{t("signOut")}</span>
+      <span className="sr-only">{t("signOut")}</span>
     </button>
   );
 }

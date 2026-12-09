@@ -24,27 +24,22 @@ export function BrandPanel({
   return (
     <div
       className={cx(
-        "overflow-hidden rounded-lg border border-line bg-surface shadow-md",
+        "overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_1px_2px_rgba(16,24,40,0.04)]",
         className,
       )}
     >
-      <div className="flex flex-wrap items-center gap-2 border-b border-line bg-brand/[0.04] px-3 py-2 sm:px-4">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-brand text-white">
+      <div className="flex flex-wrap items-center gap-2.5 border-b border-line/70 bg-surface px-5 py-3.5">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-brand/15 bg-brand/8 text-brand">
           <Icon className="size-4" aria-hidden />
         </span>
-        <span className="min-w-0 flex-1 text-xs font-bold uppercase tracking-wide text-brand sm:text-sm">
+        <span className="min-w-0 flex-1 text-sm font-semibold tracking-tight text-ink sm:text-base">
           {title}
         </span>
-        {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+        {actions ? (
+          <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
+        ) : null}
       </div>
-      <div
-        className={cx(
-          "bg-gradient-to-b from-brand/[0.02] to-surface p-3 sm:p-4 lg:p-5",
-          bodyClassName,
-        )}
-      >
-        {children}
-      </div>
+      <div className={cx("p-4 lg:p-5", bodyClassName)}>{children}</div>
     </div>
   );
 }

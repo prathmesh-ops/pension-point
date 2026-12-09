@@ -12,7 +12,7 @@ const OPTIONS = [
 ] as const;
 
 /** EN / मराठी switch in the header. Each label is written in its own language. */
-export function LanguageToggle() {
+export function LanguageToggle({ variant = "light" }: { variant?: "light" | "dark" }) {
   const t = useTranslations("common");
   const locale = useLocale();
   const router = useRouter();
@@ -23,7 +23,10 @@ export function LanguageToggle() {
       role="group"
       aria-label={t("language")}
       aria-busy={pending || undefined}
-      className="flex overflow-hidden rounded-md border border-current/30"
+      className={cn(
+        "flex h-10 overflow-hidden rounded-xl border p-0.5",
+        variant === "dark" ? "border-current/30" : "border-line bg-surface shadow-2xs",
+      )}
     >
       {OPTIONS.map((o) => (
         <button
@@ -38,8 +41,14 @@ export function LanguageToggle() {
             })
           }
           className={cn(
-            "min-h-11 min-w-11 px-3 text-sm font-semibold transition-colors duration-150",
-            locale === o.value ? "bg-surface text-ink" : "hover:bg-white/10",
+            "min-h-8 min-w-10 rounded-lg px-3 text-xs font-semibold transition-colors duration-150 sm:text-sm",
+            variant === "dark"
+              ? locale === o.value
+                ? "bg-surface text-ink"
+                : "hover:bg-white/10"
+              : locale === o.value
+                ? "bg-brand text-on-brand"
+                : "text-ink-muted hover:bg-sunken/60 hover:text-ink",
           )}
         >
           <span className="max-sm:hidden">{o.label}</span>

@@ -3,5 +3,5 @@ export const DRAFT_WATERMARK = "DRAFT / SAMPLE";
 
 /** Documents carry the watermark until the tenant's go-live flag is set (CLAUDE.md §2.11). */
 export function watermarkFor(tenantIsLive: boolean): string | null {
-  return tenantIsLive ? null : null;
+  return tenantIsLive ? null : DRAFT_WATERMARK;
 }

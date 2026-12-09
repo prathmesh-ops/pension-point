@@ -28,6 +28,7 @@ import {
 import {
   baselineSeedSchema,
   bodyTypePresetSchema,
+  demoOperationsSeedSchema,
   payMasterSeedSchema,
   payConcordanceSeedSchema,
   checkBaseline,
@@ -38,6 +39,7 @@ import {
   tenantSeedSchema,
   type BaselineSeed,
   type BodyTypePreset,
+  type DemoOperationsSeed,
   type GrAdoptionSeed,
   type PayConcordanceSeed,
   type PayMasterSeed,
@@ -106,6 +108,14 @@ const payConcordance = parse<PayConcordanceSeed>(
   payConcordanceSeedSchema,
   await readJson(concordanceFile),
   concordanceFile,
+  errors,
+);
+
+const opsFile = "operations/demo-operations.json";
+const demoOps = parse<DemoOperationsSeed>(
+  demoOperationsSeedSchema,
+  await readJson(opsFile),
+  opsFile,
   errors,
 );
 
@@ -740,6 +750,100 @@ try {
         await client.query("SELECT set_config('app.tenant_id', $1, true)", [tenantId]);
         const n = await seedAdoptions(tenantId, adoptions);
         if (n > 0) counts.gr_adoptions = n;
+      }
+      if (demoOps) {
+        await client.query("SELECT set_config('app.tenant_id', $1, true)", [tenantId]);
+        const depts = await client.query<{ id: string; code: string }>(
+          `SELECT id, code FROM departments WHERE tenant_id = $1 ORDER BY code`,
+          [tenantId],
+        );
+        const deptByCode = new Map(depts.rows.map((d) => [d.code, d.id]));
+        const fallbackDept = depts.rows[0]?.id;
+        if (fallbackDept) {
+          let empIns = 0;
+          for (const e of demoOps.employees) {
+            const deptId = deptByCode.get(e.departmentCode) ?? fallbackDept;
+            const res = await client.query(
+              `INSERT INTO employees
+                 (tenant_id, employee_code, name, designation_name, department_id,
+                  date_of_birth, date_of_joining, expected_retirement_date, pay_commission, last_pay, scheme, source)
+               VALUES ($1,$2,$3,$4,$5,$6::date,$7::date,$8::date,$9,$10,$11,'DEMO')
+               ON CONFLICT (tenant_id, employee_code) DO NOTHING`,
+              [
+                tenantId,
+                e.employeeCode,
+                e.name,
+                e.designationName,
+                deptId,
+                e.dateOfBirth,
+                e.dateOfJoining,
+                e.expectedRetirementDate,
+                e.payCommission,
+                e.lastPay,
+                e.scheme,
+              ],
+            );
+            empIns += res.rowCount ?? 0;
+          }
+          if (empIns > 0) counts.employees = empIns;
+        }
+        let grvIns = 0;
+        for (const g of demoOps.grievances) {
+          const res = await client.query(
+            `INSERT INTO grievances
+               (tenant_id, request_no, pensioner_no, pensioner_name, category, channel, status,
+                target_date, received_at, resolved_at, tone_flag, notes, resolution_note, source)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8::date, now() - ($9 || ' days')::interval,
+                     CASE WHEN $7 = 'RESOLVED' THEN now() - '1 day'::interval ELSE NULL END,
+                     $10,$11,$12,'DEMO')
+             ON CONFLICT (tenant_id, request_no) DO NOTHING`,
+            [
+              tenantId,
+              g.requestNo,
+              g.pensionerNo ?? null,
+              g.pensionerName,
+              g.category,
+              g.channel,
+              g.status,
+              g.targetDate,
+              String(g.receivedDaysAgo),
+              g.toneFlag ?? null,
+              g.notes,
+              g.resolutionNote ?? null,
+            ],
+          );
+          grvIns += res.rowCount ?? 0;
+        }
+        if (grvIns > 0) counts.grievances = grvIns;
+
+        const existingLogs = await client.query<{ n: number }>(
+          `SELECT count(*)::int AS n FROM notification_logs WHERE tenant_id = $1`,
+          [tenantId],
+        );
+        if ((existingLogs.rows[0]?.n ?? 0) === 0) {
+          let notifIns = 0;
+          for (const n of demoOps.notifications) {
+            const res = await client.query(
+              `INSERT INTO notification_logs
+                 (tenant_id, channel, recipient_name, recipient_masked, template_key,
+                  category, message_preview, status, sent_at, source)
+               VALUES ($1,$2,$3,$4,$5,$6,$7,$8, now() - ($9 || ' hours')::interval, 'DEMO')`,
+              [
+                tenantId,
+                n.channel,
+                n.recipientName,
+                n.recipientMasked,
+                n.templateKey,
+                n.category,
+                n.messagePreview,
+                n.status,
+                String(n.hoursAgo),
+              ],
+            );
+            notifIns += res.rowCount ?? 0;
+          }
+          if (notifIns > 0) counts.notifications = notifIns;
+        }
       }
       const made = Object.entries(counts)
         .filter(([, n]) => n > 0)

@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
-import { tenantCodeForHost } from "../../../lib/tenant";
+import { getLocale } from "next-intl/server";
+import { getTenantShell } from "../../../lib/tenant";
 import { LoginFlow } from "../login/login-flow";
 
 /**
@@ -7,6 +8,20 @@ import { LoginFlow } from "../login/login-flow";
  * server log; the client reads it and posts it to /auth/invites/accept.
  */
 export default async function InvitePage() {
-  const tenantCode = tenantCodeForHost((await headers()).get("host"));
-  return <LoginFlow tenantCode={tenantCode} next="/" initial="invite" />;
+  const [tenant, locale] = await Promise.all([
+    getTenantShell((await headers()).get("host")),
+    getLocale(),
+  ]);
+  return (
+    <LoginFlow
+      tenant={{
+        code: tenant.code,
+        productName: locale === "mr" ? tenant.productNameMr : tenant.productNameEn,
+        logoSrc: tenant.logoSrc,
+        status: tenant.status,
+      }}
+      next="/"
+      initial="invite"
+    />
+  );
 }

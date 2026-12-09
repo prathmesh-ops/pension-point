@@ -17,7 +17,7 @@ import {
   Textarea,
 } from "@pp/ui";
 import type { ColumnDef } from "@tanstack/react-table";
-import { RefreshCw } from "lucide-react";
+import { AlertTriangle, CheckCircle2, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
@@ -330,6 +330,36 @@ export function RollDetail({ id }: { id: string }) {
                 sortDescending: tw("sortDesc"),
               }}
             />
+          </CardContent>
+        </Card>
+        <Card className="border-indigo-200/80 bg-indigo-50/35">
+          <CardHeader className="justify-between border-indigo-200/70 bg-indigo-50/50">
+            <div className="flex items-center gap-2">
+              <AlertTriangle aria-hidden className="size-4 text-indigo-700" />
+              <CardTitle className="text-base">{t("validationTitle")}</CardTitle>
+            </div>
+            <span className="rounded-full border border-indigo-200 bg-surface px-2.5 py-0.5 text-xs font-medium text-indigo-700">
+              {t("validationBadge")}
+            </span>
+          </CardHeader>
+          <CardContent className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-lg border border-line bg-surface p-3">
+              <p className="text-xs font-medium text-ink-muted">{t("flagChangedLines")}</p>
+              <p className="mt-1 tabular text-xl font-bold text-ink">{data.changeCount}</p>
+            </div>
+            <div className="rounded-lg border border-line bg-surface p-3">
+              <p className="text-xs font-medium text-ink-muted">{t("flagZeroNet")}</p>
+              <p className="mt-1 tabular text-xl font-bold text-ink">
+                {data.lines.filter((l) => Number(l.net) <= 0).length}
+              </p>
+            </div>
+            <div className="rounded-lg border border-line bg-surface p-3">
+              <p className="text-xs font-medium text-ink-muted">{t("flagStatus")}</p>
+              <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-status-ok">
+                <CheckCircle2 aria-hidden className="size-4" />
+                {t("flagChecked")}
+              </p>
+            </div>
           </CardContent>
         </Card>
         {wf ? (

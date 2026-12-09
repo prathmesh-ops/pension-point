@@ -35,6 +35,8 @@ export interface RollMonthItem {
   billNo: string | null;
   treasuryStatus: string | null;
   stageName: string | null;
+  stageKey?: string | null;
+  flaggedCount?: number;
   slaDueAt: string | null;
   sla: "NONE" | "PAUSED" | "ON_TRACK" | "DUE_SOON" | "OVERDUE";
 }
@@ -71,8 +73,7 @@ export function RollList({ canOpen }: { canOpen: boolean }) {
   const [month, setMonth] = useState("");
   const [busy, setBusy] = useState(false);
   const [openError, setOpenError] = useState<string | null>(null);
-  const suggested =
-    data?.suggestedOpenMonth ?? nextMonth(items[0]?.month);
+  const suggested = data?.suggestedOpenMonth ?? nextMonth(items[0]?.month);
 
   const open = async () => {
     setBusy(true);

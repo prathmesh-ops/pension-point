@@ -15,15 +15,9 @@ import type {
   PensionerDetailView,
   WorkflowActionInput,
 } from "@pp/shared";
-import {
-  demoLegacyLastBillMonth,
-  lcCycleYear,
-  syntheticDemoPensionHistory,
-} from "@pp/shared";
-import {
-  DEMO_LEGACY_PENSIONER_COUNT,
-  DEMO_LEGACY_PENSIONERS,
-} from "./demo-pensioners.data";
+import { demoLegacyLastBillMonth, lcCycleYear, syntheticDemoPensionHistory } from "@pp/shared";
+import { DEMO_LEGACY_PENSIONER_COUNT, DEMO_LEGACY_PENSIONERS } from "./demo-pensioners.data";
+import { DEMO_OPERATIONS } from "./demo-operations.data";
 import { AccessService } from "../access/access.service";
 import { AuditService } from "../audit/audit.service";
 import { conflict, forbidden, notFound } from "../auth/errors";
@@ -46,17 +40,25 @@ interface Step {
 interface DemoCase {
   input: Omit<CaseInput, "departmentId"> & { department: string };
   steps: Step[];
+  /** Leave case uncalculated (pure DRAFT before verification). */
+  skipCalc?: boolean;
   /** full intake facts (story 1.10); employee number and anything beyond the defaults */
   extras?: Partial<DemoExtras>;
 }
 
 const FORWARD = (by: string): Step => ({ by, action: "APPROVE" });
-const CHAIN_TO_SETUP: Step[] = [
+const TO_PRE_AUDIT: Step[] = [
   { by: "EST_CLERK", action: "SUBMIT" },
   FORWARD("HOD"),
-  FORWARD("ADDL_COMMISSIONER"),
-  FORWARD("MUNICIPAL_AUDIT_OFFICER"),
+  FORWARD("PERSONNEL_OFFICER_GAD"),
+  FORWARD("DY_COMMISSIONER_GAD"),
+  FORWARD("PENSION_AUDITOR"),
+];
+const TO_FINANCE_APPROVAL: Step[] = [...TO_PRE_AUDIT, FORWARD("MUNICIPAL_AUDIT_OFFICER")];
+const CHAIN_TO_SETUP: Step[] = [
+  ...TO_FINANCE_APPROVAL,
   FORWARD("CAFO"),
+  FORWARD("ADDL_COMMISSIONER"),
 ];
 
 const pay = (last: number, prev: number) => [
@@ -76,20 +78,86 @@ const pay = (last: number, prev: number) => [
 const DEMO_CASES: DemoCase[] = [
   {
     input: {
-      department: "HEALTH",
+      department: "SWM",
       category: "SUPERANNUATION",
-      employeeName: "Sunita R. Pawar (synthetic)",
-      designationName: "Staff Nurse",
-      gender: "F",
-      dateOfBirth: "1968-12-04",
-      dateOfJoining: "1993-07-01",
-      eventDate: "2026-12-31",
+      employeeName: "Deepak Haribhau Salvi (synthetic)",
+      designationName: "Sanitary Inspector",
+      gender: "M",
+      dateOfBirth: "1967-03-14",
+      dateOfJoining: "1992-06-01",
+      eventDate: "2027-03-31",
       lastPay: 68400,
       monthlyPay: pay(68400, 66400),
       commutationPct: 0.4,
-      commutationPaymentDate: "2027-02-15",
+      commutationPaymentDate: "2027-05-15",
       bankIfsc: "SBIN0001234",
       bankAccountLast4: "4821",
+    },
+    steps: [
+      { by: "EST_CLERK", action: "SUBMIT" },
+      {
+        by: "HOD",
+        action: "RETURN",
+        returnTo: "SERVICE_VERIFICATION",
+        remarks:
+          "Service book entries for the 2009–2011 posting (Kalwa ward) are not certified. Attach a certified copy and resubmit.",
+      },
+    ],
+  },
+  {
+    input: {
+      department: "GAD",
+      category: "FAMILY",
+      employeeName: "Sindhu Gajanan Patil (synthetic)",
+      designationName: "Peon (late spouse, pensioner)",
+      gender: "F",
+      dateOfBirth: "1968-11-18",
+      dateOfJoining: "1994-04-01",
+      eventDate: "2026-11-18",
+      lastPay: 45200,
+      monthlyPay: pay(45200, 44000),
+      deathType: "AFTER_RETIREMENT",
+      claimantName: "Sindhu Gajanan Patil (synthetic)",
+      bankIfsc: "MAHB0001789",
+      bankAccountLast4: "9120",
+    },
+    steps: [],
+  },
+  {
+    input: {
+      department: "ENGG",
+      category: "SUPERANNUATION",
+      employeeName: "Raju Shivram Bhagat (synthetic)",
+      designationName: "Assistant Engineer",
+      gender: "M",
+      dateOfBirth: "1967-01-20",
+      dateOfJoining: "1990-03-12",
+      eventDate: "2027-01-31",
+      lastPay: 72100,
+      monthlyPay: pay(72100, 70000),
+      commutationPct: 0.4,
+      commutationPaymentDate: "2027-03-20",
+      bankIfsc: "MAHB0000456",
+      bankAccountLast4: "1937",
+    },
+    steps: [],
+  },
+  {
+    input: {
+      department: "WATER",
+      category: "SUPERANNUATION",
+      employeeName: "Sachin Vasant Bhoir (synthetic)",
+      designationName: "Plumber",
+      gender: "M",
+      dateOfBirth: "1967-02-02",
+      dateOfJoining: "1996-01-05",
+      eventDate: "2027-02-28",
+      lastPay: 51200,
+      monthlyPay: pay(51200, 49600),
+      commutationPct: 0.4,
+      commutationPaymentDate: "2027-04-15",
+      bankIfsc: "BKID0007890",
+      bankAccountLast4: "6604",
     },
     steps: [],
   },
@@ -97,170 +165,120 @@ const DEMO_CASES: DemoCase[] = [
     input: {
       department: "HEALTH",
       category: "SUPERANNUATION",
-      employeeName: "Ramesh K. Jadhav (synthetic)",
-      designationName: "Sanitary Inspector",
+      employeeName: "Ganesh Kashinath Mali (synthetic)",
+      designationName: "Sanitary Worker",
       gender: "M",
-      dateOfBirth: "1968-11-20",
-      dateOfJoining: "1990-03-12",
-      eventDate: "2026-11-30",
-      lastPay: 72100,
-      monthlyPay: pay(72100, 70000),
-      commutationPct: 0.4,
-      commutationPaymentDate: "2027-01-20",
-      bankIfsc: "MAHB0000456",
-      bankAccountLast4: "1937",
+      dateOfBirth: "1967-02-22",
+      dateOfJoining: "1998-02-01",
+      eventDate: "2027-02-28",
+      lastPay: 39400,
+      monthlyPay: pay(39400, 38200),
+      commutationPct: null,
+      bankIfsc: "SBIN0002211",
+      bankAccountLast4: "6619",
+    },
+    steps: [],
+    skipCalc: true,
+    extras: { employeeNo: "E-21987", group: "D" },
+  },
+  {
+    input: {
+      department: "HEALTH",
+      category: "SUPERANNUATION",
+      employeeName: "Kavita Ramesh Joshi (synthetic)",
+      designationName: "Staff Nurse",
+      gender: "F",
+      dateOfBirth: "1966-12-14",
+      dateOfJoining: "1991-08-19",
+      eventDate: "2026-12-31",
+      lastPay: 79800,
+      monthlyPay: pay(79800, 77500),
+      commutationPct: 0.3,
+      commutationPaymentDate: "2027-02-10",
+      bankIfsc: "HDFC0001122",
+      bankAccountLast4: "3390",
     },
     steps: [{ by: "EST_CLERK", action: "SUBMIT" }],
   },
   {
     input: {
-      department: "HEALTH",
+      department: "ENGG",
       category: "SUPERANNUATION",
-      employeeName: "Vijay S. More (synthetic)",
-      designationName: "Ward Attendant",
+      employeeName: "Rajendra Shankar Pawar (synthetic)",
+      designationName: "Assistant Engineer",
       gender: "M",
-      dateOfBirth: "1968-10-02",
-      dateOfJoining: "1998-01-05",
-      eventDate: "2026-10-31",
-      lastPay: 41200,
-      monthlyPay: pay(41200, 40000),
-      commutationPct: null,
-      bankIfsc: "BKID0007890",
-      bankAccountLast4: "6604",
-    },
-    steps: [
-      { by: "EST_CLERK", action: "SUBMIT" },
-      {
-        by: "HOD",
-        action: "RETURN",
-        returnTo: "INITIATE",
-        remarks: "Leave account for 2019-2021 is missing. Please attach it and resubmit.",
-      },
-    ],
-  },
-  {
-    input: {
-      department: "HEALTH",
-      category: "SUPERANNUATION",
-      employeeName: "Meena A. Kulkarni (synthetic)",
-      designationName: "Pharmacist",
-      gender: "F",
-      dateOfBirth: "1968-09-14",
-      dateOfJoining: "1991-08-19",
-      eventDate: "2026-09-30",
-      lastPay: 79800,
-      monthlyPay: pay(79800, 77500),
-      commutationPct: 0.3,
-      commutationPaymentDate: "2026-12-20",
-      bankIfsc: "HDFC0001122",
-      bankAccountLast4: "3390",
-    },
-    steps: [{ by: "EST_CLERK", action: "SUBMIT" }, FORWARD("HOD")],
-  },
-  {
-    input: {
-      department: "HEALTH",
-      category: "INVALID",
-      employeeName: "Prakash D. Shinde (synthetic)",
-      designationName: "Driver",
-      gender: "M",
-      dateOfBirth: "1972-03-08",
-      dateOfJoining: "1999-06-01",
-      eventDate: "2026-09-15",
-      lastPay: 38600,
-      monthlyPay: pay(38600, 37500),
-      commutationPct: null,
+      dateOfBirth: "1967-01-08",
+      dateOfJoining: "1992-06-01",
+      eventDate: "2027-01-31",
+      lastPay: 76400,
+      monthlyPay: pay(76400, 74200),
+      commutationPct: 0.4,
+      commutationPaymentDate: "2027-03-10",
       bankIfsc: "UBIN0533211",
       bankAccountLast4: "7713",
     },
-    steps: [{ by: "EST_CLERK", action: "SUBMIT" }, FORWARD("HOD"), FORWARD("ADDL_COMMISSIONER")],
+    steps: [{ by: "EST_CLERK", action: "SUBMIT" }],
   },
   {
     input: {
-      department: "HEALTH",
+      department: "FIRE",
       category: "SUPERANNUATION",
-      employeeName: "Anil B. Deshmukh (synthetic)",
-      designationName: "Senior Clerk",
+      employeeName: "Mohan Bhimrao Kamble (synthetic)",
+      designationName: "Sub Officer",
       gender: "M",
-      dateOfBirth: "1968-08-25",
+      dateOfBirth: "1966-11-25",
       dateOfJoining: "1989-11-02",
-      eventDate: "2026-08-31",
+      eventDate: "2026-11-30",
       lastPay: 64300,
       monthlyPay: pay(64300, 62400),
       commutationPct: 0.4,
-      commutationPaymentDate: "2026-12-10",
+      commutationPaymentDate: "2027-01-10",
       bankIfsc: "CNRB0002345",
       bankAccountLast4: "2208",
     },
-    steps: [
-      { by: "EST_CLERK", action: "SUBMIT" },
-      FORWARD("HOD"),
-      FORWARD("ADDL_COMMISSIONER"),
-      FORWARD("MUNICIPAL_AUDIT_OFFICER"),
-    ],
+    steps: TO_PRE_AUDIT,
   },
   {
     input: {
-      department: "HEALTH",
-      category: "SUPERANNUATION",
-      employeeName: "Shobha V. Patil (synthetic)",
-      designationName: "Lab Technician",
+      department: "EDU",
+      category: "RETIRING",
+      employeeName: "Jyoti Prakash Mhatre (synthetic)",
+      designationName: "Assistant Teacher",
       gender: "F",
       dateOfBirth: "1968-07-11",
       dateOfJoining: "1992-02-17",
-      eventDate: "2026-07-31",
+      eventDate: "2026-12-15",
       lastPay: 58900,
       monthlyPay: pay(58900, 57100),
       commutationPct: 0.4,
-      commutationPaymentDate: "2026-11-25",
+      commutationPaymentDate: "2027-02-05",
       bankIfsc: "SBIN0004567",
       bankAccountLast4: "5562",
     },
-    steps: CHAIN_TO_SETUP,
+    steps: TO_FINANCE_APPROVAL,
   },
   {
     input: {
-      department: "HEALTH",
+      department: "ENGG",
       category: "SUPERANNUATION",
-      employeeName: "Dattatray M. Gaikwad (synthetic)",
-      designationName: "Health Supervisor",
+      employeeName: "Anil Sadashiv Rane (synthetic)",
+      designationName: "Executive Engineer",
       gender: "M",
-      dateOfBirth: "1968-06-03",
+      dateOfBirth: "1966-10-03",
       dateOfJoining: "1988-09-26",
-      eventDate: "2026-06-30",
+      eventDate: "2026-10-31",
       lastPay: 83500,
       monthlyPay: pay(83500, 81000),
       commutationPct: 0.4,
-      commutationPaymentDate: "2026-10-05",
+      commutationPaymentDate: "2026-12-05",
       bankIfsc: "BARB0THANEX",
       bankAccountLast4: "8045",
     },
     steps: [...CHAIN_TO_SETUP, FORWARD("PENSION_CELL")],
   },
-  {
-    input: {
-      department: "HEALTH",
-      category: "FAMILY",
-      employeeName: "Kiran L. Bhosale (synthetic)",
-      designationName: "Multi-purpose Worker",
-      gender: "M",
-      dateOfBirth: "1975-01-19",
-      dateOfJoining: "2003-04-01",
-      eventDate: "2026-10-12",
-      lastPay: 45200,
-      monthlyPay: pay(45200, 44000),
-      deathType: "IN_SERVICE",
-      claimantName: "Asha K. Bhosale (synthetic)",
-      bankIfsc: "MAHB0001789",
-      bankAccountLast4: "9120",
-    },
-    steps: [{ by: "EST_CLERK", action: "SUBMIT" }],
-  },
   /**
-   * Full-intake showcase cases (story 1.10), left with the initiator so every step of the form
-   * can be opened: an old pay commission (5th PC), a 6th PC voluntary retirement with an EOL
-   * break, provisional gratuity and an HBA recovery, and an invalid pension with earlier service
-   * in another local body.
+   * Full-intake showcase cases (story 1.10): old pay commission (5th PC) and 6th PC voluntary
+   * retirement with provisional gratuity and HBA recovery.
    */
   {
     input: {
@@ -279,7 +297,7 @@ const DEMO_CASES: DemoCase[] = [
       bankIfsc: "TJSB0000012",
       bankAccountLast4: "3071",
     },
-    steps: [],
+    steps: [{ by: "EST_CLERK", action: "SUBMIT" }],
     extras: {
       employeeNo: "E-04471",
       payCommission: "5PC",
@@ -314,7 +332,7 @@ const DEMO_CASES: DemoCase[] = [
       bankIfsc: "MAHB0000981",
       bankAccountLast4: "5528",
     },
-    steps: [],
+    steps: [{ by: "EST_CLERK", action: "SUBMIT" }],
     extras: {
       employeeNo: "E-15530",
       payCommission: "6PC",
@@ -354,25 +372,6 @@ const DEMO_CASES: DemoCase[] = [
       },
     },
   },
-  {
-    input: {
-      department: "HEALTH",
-      category: "INVALID",
-      employeeName: "Sanjay P. Mhatre (synthetic)",
-      designationName: "Sanitary Worker",
-      gender: "M",
-      dateOfBirth: "1971-08-22",
-      dateOfJoining: "2001-02-01",
-      eventDate: "2026-11-20",
-      lastPay: 36400,
-      monthlyPay: [35300, 35300, 35300, 35300, 35300, 35300, 36400, 36400, 36400, 36400],
-      commutationPct: null,
-      bankIfsc: "SBIN0002211",
-      bankAccountLast4: "6619",
-    },
-    steps: [],
-    extras: { employeeNo: "E-21987", group: "D" },
-  },
 ];
 
 /** Employee number and intake facts of a demo case (synthetic numbering). */
@@ -411,11 +410,26 @@ export class DemoService {
       `SELECT count(*)::text AS n FROM life_certificates WHERE tenant_id = $1`,
       [t],
     );
+    const [emp] = await this.db.query<{ n: string }>(
+      `SELECT count(*)::text AS n FROM employees WHERE tenant_id = $1`,
+      [t],
+    );
+    const [grv] = await this.db.query<{ n: string }>(
+      `SELECT count(*)::text AS n FROM grievances WHERE tenant_id = $1`,
+      [t],
+    );
+    const [notif] = await this.db.query<{ n: string }>(
+      `SELECT count(*)::text AS n FROM notification_logs WHERE tenant_id = $1`,
+      [t],
+    );
     const legacyLoaded = await this.countLegacyPensioners();
     return {
       demoCases: Number(c?.n ?? 0),
       demoPensioners: Number(p?.n ?? 0),
       demoLcRows: Number(lc?.n ?? 0),
+      demoEmployees: Number(emp?.n ?? 0),
+      demoGrievances: Number(grv?.n ?? 0),
+      demoNotifications: Number(notif?.n ?? 0),
       demoLegacyLoaded: legacyLoaded,
       demoLegacyCatalog: DEMO_LEGACY_PENSIONER_COUNT,
     };
@@ -469,7 +483,10 @@ export class DemoService {
     return { items };
   }
 
-  async legacyPensionerLookup(tenantStatus: string, pensionerNo: string): Promise<LegacyPensionerLookupView> {
+  async legacyPensionerLookup(
+    tenantStatus: string,
+    pensionerNo: string,
+  ): Promise<LegacyPensionerLookupView> {
     if (tenantStatus === "LIVE") throw forbidden("demo.tenantLive");
     const entry = DEMO_LEGACY_PENSIONERS.find((p) => p.pensionerNo === pensionerNo);
     if (!entry) throw notFound("pensioner.notFound");
@@ -651,6 +668,8 @@ export class DemoService {
       `SELECT id, pensioner_no FROM pensioners WHERE tenant_id = $1 AND source = 'DEMO' ORDER BY pensioner_no`,
       [t],
     );
+    const keepPending = Math.min(3, Math.max(1, Math.floor(rows.length / 8)));
+    const receiveCut = Math.max(0, rows.length - keepPending);
     let i = 0;
     for (const r of rows) {
       i++;
@@ -661,21 +680,21 @@ export class DemoService {
          ON CONFLICT (tenant_id, pensioner_id, cycle_year) DO NOTHING`,
         [t, r.id, py, `${py}-11-18`, by],
       );
-      if (i % 3 === 0) {
-        await this.db.query(
-          `INSERT INTO life_certificates
-             (tenant_id, pensioner_id, cycle_year, status, source, received_on, provider_ref, created_by, updated_by)
-           VALUES ($1, $2, $3, 'RECEIVED', 'PROVIDER', $4::date, $5, $6, $6)
-           ON CONFLICT (tenant_id, pensioner_id, cycle_year) DO NOTHING`,
-          [t, r.id, cy, `${cy}-10-02`, `JP-DEMO-${String(i).padStart(3, "0")}`, by],
-        );
-      } else if (i % 5 === 0) {
+      if (i <= receiveCut && i % 4 === 0) {
         await this.db.query(
           `INSERT INTO life_certificates
              (tenant_id, pensioner_id, cycle_year, status, source, received_on, created_by, updated_by)
            VALUES ($1, $2, $3, 'RECEIVED', 'BANK', $4::date, $5, $5)
            ON CONFLICT (tenant_id, pensioner_id, cycle_year) DO NOTHING`,
           [t, r.id, cy, `${cy}-11-05`, by],
+        );
+      } else if (i <= receiveCut) {
+        await this.db.query(
+          `INSERT INTO life_certificates
+             (tenant_id, pensioner_id, cycle_year, status, source, received_on, provider_ref, created_by, updated_by)
+           VALUES ($1, $2, $3, 'RECEIVED', 'PROVIDER', $4::date, $5, $6, $6)
+           ON CONFLICT (tenant_id, pensioner_id, cycle_year) DO NOTHING`,
+          [t, r.id, cy, `${cy}-10-02`, `JP-DEMO-${String(i).padStart(3, "0")}`, by],
         );
       }
     }
@@ -836,6 +855,7 @@ export class DemoService {
 
     await this.insertLegacyPensioners(by);
     await this.seedDemoLc(by);
+    await this.insertDemoOperations(by);
 
     // 2. Last month's bill, run end to end and closed, so this month has something to compare with.
     const thisMonth = this.wf.today().slice(0, 7);
@@ -865,19 +885,28 @@ export class DemoService {
         },
         "DEMO",
       );
-      let view = await this.cases.calculate(clerk, id);
+      let view = dc.skipCalc
+        ? await this.cases.get(clerk, id)
+        : await this.cases.calculate(clerk, id);
       for (const s of dc.steps) {
         const p = await as(s.by);
         view = await this.cases.get(p, id);
         const checklist = Object.fromEntries(
           (view.workflow?.currentStage?.checklist ?? []).map((c) => [c.key, true]),
         );
+        const returnTargets = view.workflow?.currentStage?.returnTargets ?? [];
+        const returnTo =
+          s.action === "RETURN"
+            ? returnTargets.some((rt) => rt.key === s.returnTo)
+              ? s.returnTo
+              : (returnTargets[0]?.key ?? s.returnTo ?? null)
+            : (s.returnTo ?? null);
         view = await this.cases.act(p, id, {
           action: s.action,
           version: view.workflow!.version,
           checklist,
           remarks: s.remarks ?? null,
-          returnTo: s.returnTo ?? null,
+          returnTo,
         });
       }
       created.push({ caseNo, stage: view.workflow?.currentStage?.name.en ?? view.case.status });
@@ -891,9 +920,17 @@ export class DemoService {
       action: "demo.loaded",
       entityType: "tenant",
       entityId: t,
-      after: { cases: created.length, pensioners: DEMO_LEGACY_PENSIONER_COUNT, months: [lastMonth, thisMonth] },
+      after: {
+        cases: created.length,
+        pensioners: DEMO_LEGACY_PENSIONER_COUNT,
+        months: [lastMonth, thisMonth],
+      },
     });
-    return { cases: created, pensioners: DEMO_LEGACY_PENSIONER_COUNT, months: [lastMonth, thisMonth] };
+    return {
+      cases: created,
+      pensioners: DEMO_LEGACY_PENSIONER_COUNT,
+      months: [lastMonth, thisMonth],
+    };
   }
 
   /** Runs one month through every stage of MONTHLY_BILL, recording the treasury as paid. */
@@ -958,6 +995,259 @@ export class DemoService {
       after: { updated, added },
     });
     return { updated, added };
+  }
+
+  /**
+   * Non-LIVE demo refresh: loads everything when empty, or tops up new screenshot demo cases,
+   * updates seeded TMC clerk/HOD postings to cross-department scope, withdraws superseded
+   * earlier draft demo cases, and seeds operations + LC samples idempotently.
+   */
+  async refresh(tenantStatus: string, by: string) {
+    if (tenantStatus === "LIVE") throw forbidden("demo.tenantLive");
+    const t = this.db.tenantId;
+
+    // Ensure seeded TMC clerk & HOD demo users can work across all seeded departments.
+    await this.db.query(
+      `UPDATE users SET name = 'Snehal Gaikwad (synthetic)', updated_at = now()
+        WHERE tenant_id = $1 AND username = 'tmc.clerk.health'`,
+      [t],
+    );
+    await this.db.query(
+      `UPDATE users SET name = 'Anil Deshpande (synthetic)', updated_at = now()
+        WHERE tenant_id = $1 AND username = 'tmc.hod.health'`,
+      [t],
+    );
+    await this.db.query(
+      `UPDATE postings p SET scope_type = 'ALL', scope_ids = '{}'
+         FROM users u
+        WHERE p.tenant_id = $1 AND u.tenant_id = p.tenant_id AND p.user_id = u.id
+          AND u.username IN ('tmc.clerk.health', 'tmc.hod.health') AND p.to_date IS NULL`,
+      [t],
+    );
+
+    const existingCases = await this.db.query<{ n: string }>(
+      `SELECT count(*)::text AS n FROM cases WHERE tenant_id = $1 AND source = 'DEMO'`,
+      [t],
+    );
+    if (Number(existingCases[0]?.n ?? 0) === 0) {
+      return this.load(tenantStatus, by);
+    }
+
+    const people = new Map<string, Principal>();
+    const as = async (designation: string) => {
+      let p = people.get(designation);
+      if (!p) {
+        p = await this.principalFor(designation);
+        people.set(designation, p);
+      }
+      return p;
+    };
+
+    await this.insertLegacyPensioners(by);
+    await this.seedDemoLc(by);
+    const ops = await this.insertDemoOperations(by);
+
+    const keepNames = new Set(DEMO_CASES.map((d) => d.input.employeeName));
+    const oldOpen = await this.db.query<{ id: string; employee_name: string }>(
+      `SELECT id, employee_name FROM cases
+        WHERE tenant_id = $1 AND source = 'DEMO' AND status IN ('DRAFT', 'RETURNED')`,
+      [t],
+    );
+    const clerk = await as("EST_CLERK");
+    let withdrawn = 0;
+    for (const old of oldOpen) {
+      if (keepNames.has(old.employee_name)) continue;
+      try {
+        const view = await this.cases.get(clerk, old.id);
+        if (view.workflow?.availableActions.includes("WITHDRAW")) {
+          await this.cases.act(clerk, old.id, {
+            action: "WITHDRAW",
+            version: view.workflow.version,
+            remarks: "Superseded by refreshed demo queue",
+          });
+          withdrawn += 1;
+        }
+      } catch {
+        /* already moved or withdrawn */
+      }
+    }
+
+    const existingNames = new Set(
+      (
+        await this.db.query<{ employee_name: string }>(
+          `SELECT employee_name FROM cases WHERE tenant_id = $1 AND source = 'DEMO'`,
+          [t],
+        )
+      ).map((r) => r.employee_name),
+    );
+    const departments = await this.db.query<{ id: string; code: string }>(
+      `SELECT id, code FROM departments WHERE tenant_id = $1`,
+      [t],
+    );
+    const added: string[] = [];
+    for (const [idx, dc] of DEMO_CASES.entries()) {
+      if (existingNames.has(dc.input.employeeName)) continue;
+      const dept = departments.find((d) => d.code === dc.input.department);
+      if (!dept) continue;
+      const { department, ...rest } = dc.input;
+      void department;
+      const extras = demoExtras(dc, idx);
+      const { id, caseNo } = await this.cases.create(
+        clerk,
+        {
+          ...rest,
+          employeeNo: extras.employeeNo,
+          departmentId: dept.id,
+          details: demoDetails(dc.input, extras),
+        },
+        "DEMO",
+      );
+      let view = dc.skipCalc
+        ? await this.cases.get(clerk, id)
+        : await this.cases.calculate(clerk, id);
+      for (const s of dc.steps) {
+        const p = await as(s.by);
+        view = await this.cases.get(p, id);
+        const checklist = Object.fromEntries(
+          (view.workflow?.currentStage?.checklist ?? []).map((c) => [c.key, true]),
+        );
+        const returnTargets = view.workflow?.currentStage?.returnTargets ?? [];
+        const returnTo =
+          s.action === "RETURN"
+            ? returnTargets.some((rt) => rt.key === s.returnTo)
+              ? s.returnTo
+              : (returnTargets[0]?.key ?? s.returnTo ?? null)
+            : (s.returnTo ?? null);
+        await this.cases.act(p, id, {
+          action: s.action,
+          version: view.workflow!.version,
+          checklist,
+          remarks: s.remarks ?? null,
+          returnTo,
+        });
+      }
+      added.push(caseNo);
+    }
+
+    await this.audit.record({
+      action: "demo.refreshed",
+      entityType: "tenant",
+      entityId: t,
+      after: { added, withdrawn, ...ops },
+    });
+    return { refreshed: true, added, withdrawn, ...ops };
+  }
+
+  /** Idempotently loads demo employees, grievances, and notification logs (non-LIVE). */
+  async seedOperations(tenantStatus: string, by: string) {
+    if (tenantStatus === "LIVE") throw forbidden("demo.tenantLive");
+    const counts = await this.insertDemoOperations(by);
+    await this.audit.record({
+      action: "demo.operations_seeded",
+      entityType: "tenant",
+      entityId: this.db.tenantId,
+      after: counts,
+    });
+    return counts;
+  }
+
+  private async insertDemoOperations(by: string) {
+    const t = this.db.tenantId;
+    const departments = await this.db.query<{ id: string; code: string }>(
+      `SELECT id, code FROM departments WHERE tenant_id = $1 ORDER BY code`,
+      [t],
+    );
+    const deptByCode = new Map(departments.map((d) => [d.code, d.id]));
+    const fallbackDept = departments[0]?.id;
+    let employees = 0;
+    if (fallbackDept) {
+      for (const e of DEMO_OPERATIONS.employees) {
+        const deptId = deptByCode.get(e.departmentCode) ?? fallbackDept;
+        const rows = await this.db.query<{ id: string }>(
+          `INSERT INTO employees
+             (tenant_id, employee_code, name, designation_name, department_id,
+              date_of_birth, date_of_joining, expected_retirement_date, pay_commission, last_pay, scheme, source, created_by, updated_by)
+           VALUES ($1,$2,$3,$4,$5,$6::date,$7::date,$8::date,$9,$10,$11,'DEMO',$12,$12)
+           ON CONFLICT (tenant_id, employee_code) DO NOTHING
+           RETURNING id`,
+          [
+            t,
+            e.employeeCode,
+            e.name,
+            e.designationName,
+            deptId,
+            e.dateOfBirth,
+            e.dateOfJoining,
+            e.expectedRetirementDate,
+            e.payCommission,
+            e.lastPay,
+            e.scheme,
+            by,
+          ],
+        );
+        if (rows.length > 0) employees += 1;
+      }
+    }
+
+    let grievances = 0;
+    for (const g of DEMO_OPERATIONS.grievances) {
+      const rows = await this.db.query<{ id: string }>(
+        `INSERT INTO grievances
+           (tenant_id, request_no, pensioner_no, pensioner_name, category, channel, status,
+            target_date, received_at, resolved_at, tone_flag, notes, resolution_note, source, created_by, updated_by)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8::date, now() - ($9 || ' days')::interval,
+                 CASE WHEN $7 = 'RESOLVED' THEN now() - '1 day'::interval ELSE NULL END,
+                 $10,$11,$12,'DEMO',$13,$13)
+         ON CONFLICT (tenant_id, request_no) DO NOTHING
+         RETURNING id`,
+        [
+          t,
+          g.requestNo,
+          g.pensionerNo ?? null,
+          g.pensionerName,
+          g.category,
+          g.channel,
+          g.status,
+          g.targetDate,
+          String(g.receivedDaysAgo),
+          g.toneFlag ?? null,
+          g.notes,
+          g.resolutionNote ?? null,
+          by,
+        ],
+      );
+      if (rows.length > 0) grievances += 1;
+    }
+
+    const existingNotif = await this.db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM notification_logs WHERE tenant_id = $1`,
+      [t],
+    );
+    let notifications = 0;
+    if ((existingNotif[0]?.n ?? 0) === 0) {
+      for (const n of DEMO_OPERATIONS.notifications) {
+        await this.db.query(
+          `INSERT INTO notification_logs
+             (tenant_id, channel, recipient_name, recipient_masked, template_key,
+              category, message_preview, status, sent_at, source, created_by, updated_by)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8, now() - ($9 || ' hours')::interval, 'DEMO', $10, $10)`,
+          [
+            t,
+            n.channel,
+            n.recipientName,
+            n.recipientMasked,
+            n.templateKey,
+            n.category,
+            n.messagePreview,
+            n.status,
+            String(n.hoursAgo),
+            by,
+          ],
+        );
+        notifications += 1;
+      }
+    }
+    return { employees, grievances, notifications };
   }
 
   private async runMonth(month: string, as: (d: string) => Promise<Principal>) {

@@ -96,7 +96,7 @@ export class PensionersRepository {
       .then((r) => r[0]);
   }
 
-  private pensionerSelect(cycleYear: number) {
+  private pensionerSelect() {
     return `SELECT p.id, p.pensioner_no, p.ppo_no, p.name, p.category, p.status,
               p.basic_pension::text, p.commencement_date::text, p.date_of_birth::text,
               p.bank_account_last4, p.cvp_amount::text, p.cvp_from::text, p.cvp_restored_from::text,
@@ -111,7 +111,7 @@ export class PensionersRepository {
   detail(id: string, cycleYear: number): Promise<PensionerDetailRow | undefined> {
     return this.db
       .query<PensionerDetailRow>(
-        `${this.pensionerSelect(cycleYear)}
+        `${this.pensionerSelect()}
          FROM pensioners p
          LEFT JOIN life_certificates lc
            ON lc.tenant_id = p.tenant_id AND lc.pensioner_id = p.id AND lc.cycle_year = $3

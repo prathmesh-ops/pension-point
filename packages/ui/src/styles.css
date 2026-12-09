@@ -13,22 +13,22 @@
  */
 
 :root {
-  --brand-primary: #1f3a4d;
+  --brand-primary: #0a3a5e;
   --brand-on-primary: #ffffff;
-  --brand-secondary: #235e86;
+  --brand-secondary: #0a6ba8;
   --brand-on-secondary: #ffffff;
-  --brand-accent: #e2b53b;
+  --brand-accent: #f5c518;
   --brand-on-accent: #16191d;
-  --brand-accent2: #b65f1f;
+  --brand-accent2: #e8792b;
   --brand-on-accent2: #ffffff;
-  --brand-bg: #f5f5f2;
+  --brand-bg: #f6f4ee;
 
   --pp-surface: #ffffff;
-  --pp-surface-sunken: color-mix(in oklab, var(--brand-bg) 60%, #e9e7e1);
+  --pp-surface-sunken: color-mix(in oklab, var(--brand-bg) 60%, #eeeadf);
   --pp-ink: #16191d;
   --pp-ink-muted: #545b64;
-  --pp-line: #dedad0;
-  --pp-line-strong: #b9b4a8;
+  --pp-line: #e7e2d8;
+  --pp-line-strong: #c8c2b6;
 
   --pp-ok: #1b7340;
   --pp-info: #0b5a8e;

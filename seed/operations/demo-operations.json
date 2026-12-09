@@ -1,0 +1,260 @@
+{
+  "version": 1,
+  "employees": [
+    {
+      "employeeCode": "EMP-1041",
+      "name": "Sudhakar Ganpat Ingle (synthetic)",
+      "designationName": "Pharmacist",
+      "departmentCode": "HEALTH",
+      "dateOfBirth": "1967-05-14",
+      "dateOfJoining": "1994-06-01",
+      "expectedRetirementDate": "2027-05-31",
+      "payCommission": "7PC",
+      "lastPay": 64800,
+      "scheme": "OPS"
+    },
+    {
+      "employeeCode": "EMP-1042",
+      "name": "Asha Vilas Gharat (synthetic)",
+      "designationName": "Assistant Teacher",
+      "departmentCode": "EDUCATION",
+      "dateOfBirth": "1967-06-19",
+      "dateOfJoining": "1995-07-10",
+      "expectedRetirementDate": "2027-06-30",
+      "payCommission": "7PC",
+      "lastPay": 62900,
+      "scheme": "OPS"
+    },
+    {
+      "employeeCode": "EMP-1043",
+      "name": "Mahesh Yashwant Patkar (synthetic)",
+      "designationName": "Junior Engineer",
+      "departmentCode": "WATER",
+      "dateOfBirth": "1967-05-22",
+      "dateOfJoining": "1992-04-15",
+      "expectedRetirementDate": "2027-05-31",
+      "payCommission": "7PC",
+      "lastPay": 74200,
+      "scheme": "OPS"
+    },
+    {
+      "employeeCode": "EMP-1044",
+      "name": "Prabhakar Tukaram Sawant (synthetic)",
+      "designationName": "Sanitary Inspector",
+      "departmentCode": "SWM",
+      "dateOfBirth": "1967-02-11",
+      "dateOfJoining": "1993-02-01",
+      "expectedRetirementDate": "2027-02-28",
+      "payCommission": "7PC",
+      "lastPay": 58600,
+      "scheme": "OPS"
+    },
+    {
+      "employeeCode": "EMP-1045",
+      "name": "Suhasini Dattatray Bane (synthetic)",
+      "designationName": "Senior Clerk",
+      "departmentCode": "GAD",
+      "dateOfBirth": "1967-03-08",
+      "dateOfJoining": "1991-09-16",
+      "expectedRetirementDate": "2027-03-31",
+      "payCommission": "7PC",
+      "lastPay": 55200,
+      "scheme": "OPS"
+    },
+    {
+      "employeeCode": "EMP-1046",
+      "name": "Nitin Madhukar Gokhale (synthetic)",
+      "designationName": "Sub Officer",
+      "departmentCode": "FIRE",
+      "dateOfBirth": "1967-04-27",
+      "dateOfJoining": "1996-01-08",
+      "expectedRetirementDate": "2027-04-30",
+      "payCommission": "7PC",
+      "lastPay": 66400,
+      "scheme": "OPS"
+    },
+    {
+      "employeeCode": "EMP-1047",
+      "name": "Vaishali Ramesh Bhosale (synthetic)",
+      "designationName": "Accountant",
+      "departmentCode": "ACCOUNTS",
+      "dateOfBirth": "1967-07-12",
+      "dateOfJoining": "1994-11-03",
+      "expectedRetirementDate": "2027-07-31",
+      "payCommission": "7PC",
+      "lastPay": 60500,
+      "scheme": "OPS"
+    },
+    {
+      "employeeCode": "EMP-1048",
+      "name": "Ravindra Narayan Kadam (synthetic)",
+      "designationName": "Assistant Engineer",
+      "departmentCode": "ENG",
+      "dateOfBirth": "1967-08-05",
+      "dateOfJoining": "1990-12-01",
+      "expectedRetirementDate": "2027-08-31",
+      "payCommission": "7PC",
+      "lastPay": 78800,
+      "scheme": "OPS"
+    }
+  ],
+  "grievances": [
+    {
+      "requestNo": "GRV-26-1038",
+      "pensionerNo": "LEGACY/0012",
+      "pensionerName": "Vijaya Anant Chavan (synthetic)",
+      "category": "BANK_CHANGE",
+      "channel": "APP",
+      "status": "IN_PROGRESS",
+      "targetDate": "2026-12-15",
+      "receivedDaysAgo": 3,
+      "toneFlag": null,
+      "notes": "Requested IFSC and account update from SBI Thane West branch to Bank of Maharashtra Naupada."
+    },
+    {
+      "requestNo": "GRV-26-1037",
+      "pensionerNo": "LEGACY/0008",
+      "pensionerName": "Sarita Mohan Kamble (synthetic)",
+      "category": "NAME_OR_DETAILS",
+      "channel": "APP",
+      "status": "NEW",
+      "targetDate": "2026-12-18",
+      "receivedDaysAgo": 1,
+      "toneFlag": "CONCERNED",
+      "notes": "Spelling mismatch on PPO surname vs bank passbook causing KYC warning."
+    },
+    {
+      "requestNo": "GRV-26-1036",
+      "pensionerNo": "LEGACY/0015",
+      "pensionerName": "Lata Dnyaneshwar Salunkhe (synthetic)",
+      "category": "WRONG_AMOUNT",
+      "channel": "APP",
+      "status": "OVERDUE",
+      "targetDate": "2026-11-29",
+      "receivedDaysAgo": 11,
+      "toneFlag": "CONCERNED",
+      "notes": "Age 80+ additional pension slab (20%) not reflected in November net bill."
+    },
+    {
+      "requestNo": "GRV-26-1035",
+      "pensionerNo": "LEGACY/0027",
+      "pensionerName": "Ashok Keshav Bhosale (synthetic)",
+      "category": "ARREARS",
+      "channel": "APP",
+      "status": "NEW",
+      "targetDate": "2026-12-16",
+      "receivedDaysAgo": 2,
+      "toneFlag": "CONCERNED",
+      "notes": "Pending DR arrears difference from previous revision cycle not credited yet."
+    },
+    {
+      "requestNo": "GRV-26-1034",
+      "pensionerNo": "LEGACY/0018",
+      "pensionerName": "Usha Ramchandra Mhatre (synthetic)",
+      "category": "FAMILY_PENSION",
+      "channel": "COUNTER",
+      "status": "IN_PROGRESS",
+      "targetDate": "2026-12-14",
+      "receivedDaysAgo": 4,
+      "toneFlag": null,
+      "notes": "Submitted death certificate and marriage proof at counter for family pension conversion."
+    },
+    {
+      "requestNo": "GRV-26-1033",
+      "pensionerNo": "LEGACY/0019",
+      "pensionerName": "Kusum Narayan Pawar (synthetic)",
+      "category": "LIFE_CERTIFICATE",
+      "channel": "WHATSAPP",
+      "status": "IN_PROGRESS",
+      "targetDate": "2026-12-12",
+      "receivedDaysAgo": 6,
+      "toneFlag": "CONCERNED",
+      "notes": "Jeevan Pramaan Aadhaar biometric failed twice; requested home verification camp visit."
+    },
+    {
+      "requestNo": "GRV-26-1032",
+      "pensionerNo": "LEGACY/0004",
+      "pensionerName": "Ramesh Gopal Shinde (synthetic)",
+      "category": "PENSION_NOT_CREDITED",
+      "channel": "HELPDESK",
+      "status": "RESOLVED",
+      "targetDate": "2026-12-01",
+      "receivedDaysAgo": 14,
+      "toneFlag": null,
+      "notes": "October pension returned by bank due to dormant account status.",
+      "resolutionNote": "Verified reactivated passbook and released held line in supplementary payment batch."
+    }
+  ],
+  "notifications": [
+    {
+      "channel": "WHATSAPP",
+      "recipientName": "Mangala Suresh Patil (synthetic)",
+      "recipientMasked": "••••••4471",
+      "templateKey": "lc_received_ack",
+      "category": "LIFE_CERTIFICATE",
+      "messagePreview": "Your digital life certificate (Jeevan Pramaan) has been received and queued for Pension Cell verification.",
+      "status": "DELIVERED",
+      "hoursAgo": 2
+    },
+    {
+      "channel": "WHATSAPP",
+      "recipientName": "Vijaya Anant Chavan (synthetic)",
+      "recipientMasked": "••••••8102",
+      "templateKey": "grievance_ack",
+      "category": "GRIEVANCE",
+      "messagePreview": "Request GRV-26-1038 (Bank change) logged. Target resolution date: 15/12/2026.",
+      "status": "DELIVERED",
+      "hoursAgo": 5
+    },
+    {
+      "channel": "WHATSAPP",
+      "recipientName": "Ramesh K. Jadhav (synthetic)",
+      "recipientMasked": "••••••1937",
+      "templateKey": "case_stage_update",
+      "category": "CASE_STAGE",
+      "messagePreview": "Your pension case has moved to Departmental Verification. Track progress in Pension Point.",
+      "status": "SENT",
+      "hoursAgo": 12
+    },
+    {
+      "channel": "SMS",
+      "recipientName": "Kusum Narayan Pawar (synthetic)",
+      "recipientMasked": "••••••3329",
+      "templateKey": "lc_window_reminder",
+      "category": "LIFE_CERTIFICATE",
+      "messagePreview": "Reminder: Submit your annual Life Certificate by 31/12/2026 at ward office or via Jeevan Pramaan.",
+      "status": "DELIVERED",
+      "hoursAgo": 26
+    },
+    {
+      "channel": "WHATSAPP",
+      "recipientName": "Ramesh Gopal Shinde (synthetic)",
+      "recipientMasked": "••••••9045",
+      "templateKey": "grievance_resolved",
+      "category": "GRIEVANCE",
+      "messagePreview": "Request GRV-26-1032 is resolved. Your held pension will be released in the next payment cycle.",
+      "status": "DELIVERED",
+      "hoursAgo": 48
+    },
+    {
+      "channel": "SMS",
+      "recipientName": "Haribhau Maruti Thakur (synthetic)",
+      "recipientMasked": "••••••5518",
+      "templateKey": "lc_overdue_warning",
+      "category": "LIFE_CERTIFICATE",
+      "messagePreview": "Urgent: Life Certificate overdue. Please submit at Pension Cell to avoid temporary payment hold.",
+      "status": "FAILED",
+      "hoursAgo": 72
+    },
+    {
+      "channel": "WHATSAPP",
+      "recipientName": "Shantabai Vinayak Joshi (synthetic)",
+      "recipientMasked": "••••••6720",
+      "templateKey": "bill_credited",
+      "category": "BILL_CREDIT",
+      "messagePreview": "Pension for November 2026 has been credited to account ending 6720.",
+      "status": "DELIVERED",
+      "hoursAgo": 120
+    }
+  ]
+}

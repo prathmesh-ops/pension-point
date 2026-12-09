@@ -1,4 +1,14 @@
-import { BadRequestException, Body, Controller, Get, HttpCode, Inject, Post, Query, Req } from "@nestjs/common";
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  Post,
+  Query,
+  Req,
+} from "@nestjs/common";
 import { ensureLegacyPensionerSchema } from "@pp/shared";
 import type { Request } from "express";
 import { RequireAnyPermission, RequirePermissions } from "../access/permission.guard";
@@ -27,8 +37,12 @@ export class DemoController {
   @RequirePermissions("pensioner.view")
   @Get("legacy-pensioner")
   legacyPensioner(@Req() req: Request, @Query("no") no: string | undefined) {
-    if (!no?.trim()) throw new BadRequestException({ code: "common.validation", message: "pensionerNo required" });
-    return this.svc.legacyPensionerLookup(req.tenant?.status ?? "LIVE", decodeURIComponent(no.trim()));
+    if (!no?.trim())
+      throw new BadRequestException({ code: "common.validation", message: "pensionerNo required" });
+    return this.svc.legacyPensionerLookup(
+      req.tenant?.status ?? "LIVE",
+      decodeURIComponent(no.trim()),
+    );
   }
 
   @RequireAnyPermission("config.import", "lc.record", "pensioner.event.record")
@@ -36,7 +50,11 @@ export class DemoController {
   @HttpCode(200)
   ensureLegacyPensioner(@Req() req: Request, @Body() body: unknown) {
     const b = parse(ensureLegacyPensionerSchema, body);
-    return this.svc.ensureLegacyPensioner(req.tenant?.status ?? "LIVE", principalOf(req).userId, b.pensionerNo);
+    return this.svc.ensureLegacyPensioner(
+      req.tenant?.status ?? "LIVE",
+      principalOf(req).userId,
+      b.pensionerNo,
+    );
   }
 
   @RequirePermissions("config.import")
@@ -44,6 +62,14 @@ export class DemoController {
   @HttpCode(200)
   load(@Req() req: Request) {
     return this.svc.load(req.tenant?.status ?? "LIVE", principalOf(req).userId);
+  }
+
+  /** Idempotently refreshes sample users' demo scope, demo cases, LCs and operations (non-LIVE). */
+  @RequirePermissions("config.import")
+  @Post("refresh")
+  @HttpCode(200)
+  refresh(@Req() req: Request) {
+    return this.svc.refresh(req.tenant?.status ?? "LIVE", principalOf(req).userId);
   }
 
   /** Story 1.10: full intake for sample cases loaded earlier, plus the showcase cases. */
@@ -68,5 +94,13 @@ export class DemoController {
   @HttpCode(200)
   seedPensioners(@Req() req: Request) {
     return this.svc.seedPensionersOnly(req.tenant?.status ?? "LIVE", principalOf(req).userId);
+  }
+
+  /** Synthetic retiring employees, grievances and WhatsApp/SMS log (SETUP/UAT). */
+  @RequirePermissions("config.import")
+  @Post("seed-operations")
+  @HttpCode(200)
+  seedOperations(@Req() req: Request) {
+    return this.svc.seedOperations(req.tenant?.status ?? "LIVE", principalOf(req).userId);
   }
 }

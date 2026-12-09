@@ -297,19 +297,19 @@ export function stepOf(i: ReadinessIssue): IntakeStep {
   return (INTAKE_STEPS as readonly string[]).includes(s) ? (s as IntakeStep) : "employee";
 }
 
-const ymd = (
-  p: Ymd | undefined,
-  t: (k: string, v?: Record<string, number | string>) => string,
-) => formatServicePeriod(p, t);
+const ymd = (p: Ymd | undefined, t: (k: string, v?: Record<string, number | string>) => string) =>
+  formatServicePeriod(p, t);
 
 // ---------------------------------------------------------------- component
 
 export function IntakeWizard({
   loaded,
   initialStep,
+  prefill,
 }: {
   loaded?: LoadedCase;
   initialStep?: string;
+  prefill?: Partial<Core> & { payCommissionCode?: string };
 }) {
   const t = useTranslations("intake");
   const tw = useTranslations("wf");
@@ -319,8 +319,21 @@ export function IntakeWizard({
   const opts = useResource<FormOptions>("/cases/form-options");
   const [caseId, setCaseId] = useState(loaded?.case.id ?? null);
   const [version, setVersion] = useState(loaded?.case.version ?? 0);
-  const [core, setCore] = useState<Core>(loaded ? coreFrom(loaded.case) : EMPTY_CORE);
-  const [d, setD] = useState<CaseDetails>(loaded?.details ?? EMPTY_DETAILS);
+  const [core, setCore] = useState<Core>(
+    loaded ? coreFrom(loaded.case) : { ...EMPTY_CORE, ...(prefill ?? {}) },
+  );
+  const [d, setD] = useState<CaseDetails>(
+    loaded?.details ??
+      (prefill?.payCommissionCode
+        ? {
+            ...EMPTY_DETAILS,
+            header: {
+              ...EMPTY_DETAILS.header,
+              payCommissionCode: prefill.payCommissionCode as PayCommissionCode,
+            },
+          }
+        : EMPTY_DETAILS),
+  );
   const [issues, setIssues] = useState<ReadinessIssue[]>(loaded?.intake.issues ?? []);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -360,13 +373,15 @@ export function IntakeWizard({
   };
   const family = core.category === "FAMILY";
 
-  const pensionCommencementManual = useRef(Boolean(loaded?.details.header?.pensionCommencementDate));
+  const pensionCommencementManual = useRef(
+    Boolean(loaded?.details.header?.pensionCommencementDate),
+  );
 
   const nameMrManual = useRef(
     Boolean(
       loaded?.details.personal?.nameMr &&
-        loaded.details.personal.nameMr !==
-          suggestMarathiNameFromEnglish(loaded.case.employeeName ?? ""),
+      loaded.details.personal.nameMr !==
+        suggestMarathiNameFromEnglish(loaded.case.employeeName ?? ""),
     ),
   );
 
@@ -532,10 +547,7 @@ export function IntakeWizard({
   const designationList = opts.data?.designations ?? [];
   const designationOptions = designationList.map((x) => x.code);
   const designationLabels = Object.fromEntries(
-    designationList.map((x) => [
-      x.code,
-      locale === "mr" && x.name_mr ? x.name_mr : x.name_en,
-    ]),
+    designationList.map((x) => [x.code, locale === "mr" && x.name_mr ? x.name_mr : x.name_en]),
   );
   const designationSelectValue =
     designationList.find((x) => x.name_en === core.designationName)?.code ??
@@ -559,904 +571,922 @@ export function IntakeWizard({
 
         <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_16rem] xl:gap-5">
           <div className="flex min-w-0 flex-col gap-2 sm:gap-3">
-          <IntakeFormToolbar caseId={caseId} dirty={dirty} savedAt={savedAt} busy={busy} caseNo={loaded?.case.caseNo} />
-          {readOnly ? (
-            <p className="rounded-md border border-line bg-sunken p-3">{t("readOnly")}</p>
-          ) : null}
-          <ErrorSummary title={tw("f.fix")} errors={errors} />
-          <p className="text-[11px] text-ink-muted sm:text-xs">
-            <span className="font-semibold text-status-bad" aria-hidden>
-              *
-            </span>{" "}
-            {t("mandatoryLegend")}
-          </p>
-          <Card className="overflow-hidden border-line shadow-md ring-1 ring-brand/10">
-            <CardContent className="flex flex-col gap-3 px-3 pb-3 pt-3 text-sm sm:gap-3.5 sm:px-4 sm:pb-4 sm:pt-4">
-              <IntakeStepHeader step={step} index={idx} />
-              {step === "employee" ? (
-                <>
-                  <Group title={t("sections.case")}>
-                    <F
-                      k="case.category"
-                      required
-                      kind="select"
-                      value={core.category}
-                      onChange={setC("category")}
-                      options={opts.data?.categories ?? ["SUPERANNUATION"]}
-                      optionLabels="wf.category"
-                    />
-                    <F
-                      k="case.transactionType"
-                      required
-                      kind="select"
-                      value={core.transactionType}
-                      onChange={setC("transactionType")}
-                      options={TRANSACTION_TYPES}
-                      optionLabels="intake.enum.TRANSACTION"
-                    />
-                    <F
-                      k="case.department"
-                      required
-                      kind="select"
-                      value={core.departmentId}
-                      onChange={setC("departmentId")}
-                      options={(opts.data?.departments ?? []).map((x) => x.id)}
-                      optionText={deptLabels}
-                    />
-                    <F
-                      k="header.pensionerType"
-                      kind="select"
-                      value={d.header?.pensionerType ?? (family ? "FAMILY" : "SELF")}
-                      onChange={header("pensionerType")}
-                      options={PENSIONER_TYPES}
-                      optionLabels="intake.enum.PENSIONER"
-                    />
-                    <F
-                      k="header.scheme"
-                      kind="select"
-                      value={d.header?.scheme}
-                      onChange={header("scheme")}
-                      options={PENSION_SCHEMES}
-                      optionLabels="intake.enum.SCHEME"
-                    />
-                    <F
-                      k="header.payCommissionCode"
-                      kind="select"
-                      value={d.header?.payCommissionCode}
-                      onChange={header("payCommissionCode")}
-                      options={PAY_COMMISSION_CODES}
-                      optionLabels="intake.enum.PC"
-                    />
-                    <F
-                      k="header.caseSource"
-                      kind="select"
-                      value={d.header?.caseSource}
-                      onChange={header("caseSource")}
-                      options={CASE_SOURCES}
-                      optionLabels="intake.enum.SOURCE"
-                    />
-                    <F
-                      k="header.inwardNo"
-                      value={d.header?.inwardNo}
-                      onChange={header("inwardNo")}
-                    />
-                    <F
-                      k="header.inwardDate"
-                      kind="date"
-                      value={d.header?.inwardDate}
-                      onChange={header("inwardDate")}
-                    />
-                    <F
-                      k="header.applicationDate"
-                      kind="date"
-                      value={d.header?.applicationDate}
-                      onChange={header("applicationDate")}
-                    />
-                  </Group>
-                  <Group title={tw("f.employeeSection")} hint={tw("f.syntheticHint")}>
-                    <F k="case.employeeNo" value={core.employeeNo} onChange={setC("employeeNo")} />
-                    <F
-                      k="personal.sevaarthId"
-                      value={d.personal?.sevaarthId}
-                      onChange={personal("sevaarthId")}
-                    />
-                    <F
-                      k="case.employeeName"
-                      required
-                      value={core.employeeName}
-                      onChange={setEmployeeName}
-                    />
-                    <F
-                      k="personal.nameMr"
-                      value={d.personal?.nameMr}
-                      hint={t("nameMrAutoHint")}
-                      onChange={(v) => {
-                        const s = v === null ? null : String(v);
-                        nameMrManual.current = Boolean(s?.trim());
-                        personal("nameMr")(s);
-                      }}
-                    />
-                    {designationOptions.length > 0 ? (
+            <IntakeFormToolbar
+              caseId={caseId}
+              dirty={dirty}
+              savedAt={savedAt}
+              busy={busy}
+              caseNo={loaded?.case.caseNo}
+            />
+            {readOnly ? (
+              <p className="rounded-md border border-line bg-sunken p-3">{t("readOnly")}</p>
+            ) : null}
+            <ErrorSummary title={tw("f.fix")} errors={errors} />
+            <p className="text-[11px] text-ink-muted sm:text-xs">
+              <span className="font-semibold text-status-bad" aria-hidden>
+                *
+              </span>{" "}
+              {t("mandatoryLegend")}
+            </p>
+            <Card className="overflow-hidden border-line shadow-md ring-1 ring-brand/10">
+              <CardContent className="flex flex-col gap-3 px-3 pb-3 pt-3 text-sm sm:gap-3.5 sm:px-4 sm:pb-4 sm:pt-4">
+                <IntakeStepHeader step={step} index={idx} />
+                {step === "employee" ? (
+                  <>
+                    <Group title={t("sections.case")}>
                       <F
-                        k="case.designation"
-                        kind="select"
-                        value={designationSelectValue}
-                        onChange={(code) => {
-                          const v = code === null ? null : String(code);
-                          const row = designationList.find((x) => x.code === v);
-                          setC("designationName")(row?.name_en ?? v);
-                        }}
-                        options={designationOptions}
-                        optionText={designationLabels}
-                      />
-                    ) : (
-                      <F
-                        k="case.designation"
-                        value={core.designationName}
-                        onChange={setC("designationName")}
-                      />
-                    )}
-                    <F
-                      k="case.gender"
-                      kind="select"
-                      value={core.gender}
-                      onChange={setC("gender")}
-                      options={["F", "M", "O"]}
-                      optionLabels="intake.enum.GENDER"
-                    />
-                    <F
-                      k="case.dateOfBirth"
-                      required
-                      kind="date"
-                      value={core.dateOfBirth}
-                      onChange={setC("dateOfBirth")}
-                    />
-                    <F
-                      k="case.dateOfJoining"
-                      required
-                      kind="date"
-                      value={core.dateOfJoining}
-                      onChange={setC("dateOfJoining")}
-                    />
-                    <F
-                      k="case.eventDate"
-                      labelKey={family ? "case.eventDateDeath" : undefined}
-                      required
-                      kind="date"
-                      value={core.eventDate}
-                      onChange={setC("eventDate")}
-                      hint={tw("f.eventHint")}
-                    />
-                    <F
-                      k="header.pensionCommencementDate"
-                      kind="date"
-                      value={d.header?.pensionCommencementDate}
-                      onChange={(v) => {
-                        pensionCommencementManual.current = true;
-                        header("pensionCommencementDate")(v);
-                      }}
-                      hint={t("pensionCommencementHint")}
-                    />
-                  </Group>
-                </>
-              ) : null}
-
-              {step === "personal" ? (
-                <>
-                  <Group title={t("sections.personal")}>
-                    <F
-                      k="personal.fatherOrHusbandName"
-                      value={d.personal?.fatherOrHusbandName}
-                      onChange={personal("fatherOrHusbandName")}
-                    />
-                    <F
-                      k="personal.dobProofType"
-                      kind="select"
-                      value={d.personal?.dobProofType}
-                      onChange={personal("dobProofType")}
-                      options={DOB_PROOF_TYPES}
-                      optionLabels="intake.enum.DOB_PROOF"
-                    />
-                    <F
-                      k="personal.aadhaarLast4"
-                      value={d.personal?.aadhaarLast4}
-                      onChange={personal("aadhaarLast4")}
-                      maxLength={4}
-                      inputMode="numeric"
-                    />
-                    <F
-                      k="personal.pan"
-                      value={d.personal?.pan}
-                      onChange={(v) => personal("pan")(typeof v === "string" ? v.toUpperCase() : v)}
-                      maxLength={10}
-                    />
-                    <F
-                      k="personal.heightCm"
-                      kind="number"
-                      value={d.personal?.heightCm}
-                      onChange={personal("heightCm")}
-                      inputMode="numeric"
-                    />
-                    <F
-                      k="personal.identificationMark1"
-                      value={d.personal?.identificationMark1}
-                      onChange={personal("identificationMark1")}
-                    />
-                    <F
-                      k="personal.identificationMark2"
-                      value={d.personal?.identificationMark2}
-                      onChange={personal("identificationMark2")}
-                    />
-                    <F
-                      k="personal.bloodGroup"
-                      value={d.personal?.bloodGroup}
-                      onChange={personal("bloodGroup")}
-                      maxLength={5}
-                    />
-                    <F
-                      k="personal.mobile"
-                      value={d.personal?.mobile}
-                      onChange={personal("mobile")}
-                      maxLength={10}
-                      inputMode="tel"
-                    />
-                    <F
-                      k="personal.email"
-                      value={d.personal?.email}
-                      onChange={personal("email")}
-                      inputMode="email"
-                    />
-                  </Group>
-                  <AddressFields
-                    k="personal.presentAddress"
-                    title={t("group.presentAddress")}
-                    value={d.personal?.presentAddress}
-                    onChange={personal("presentAddress")}
-                  />
-                  {isVisible(
-                    config ?? ({ fields: {} } as never),
-                    "personal.postRetirementAddress",
-                  ) ? (
-                    <div className="flex flex-col gap-3">
-                      <label className="flex min-h-11 items-center gap-2">
-                        <input
-                          type="checkbox"
-                          className="size-5 accent-brand"
-                          disabled={readOnly}
-                          checked={!!d.personal?.postRetirementSameAsPresent}
-                          onChange={(e) =>
-                            personal("postRetirementSameAsPresent")(e.target.checked)
-                          }
-                        />
-                        {t("sameAddress")}
-                      </label>
-                      {!d.personal?.postRetirementSameAsPresent ? (
-                        <AddressFields
-                          k="personal.postRetirementAddress"
-                          title={t("group.postAddress")}
-                          value={d.personal?.postRetirementAddress}
-                          onChange={personal("postRetirementAddress")}
-                        />
-                      ) : null}
-                    </div>
-                  ) : null}
-                </>
-              ) : null}
-
-              {step === "service" ? (
-                <>
-                  <Group title={t("sections.service")}>
-                    <F
-                      k="service.dateOfFirstAppointment"
-                      kind="date"
-                      value={d.service?.dateOfFirstAppointment}
-                      onChange={service("dateOfFirstAppointment")}
-                    />
-                    <F
-                      k="service.appointmentNature"
-                      kind="select"
-                      value={d.service?.appointmentNature}
-                      onChange={service("appointmentNature")}
-                      options={APPOINTMENT_NATURES}
-                      optionLabels="intake.enum.APPOINTMENT"
-                    />
-                    <F
-                      k="service.regularisationDate"
-                      kind="date"
-                      value={d.service?.regularisationDate}
-                      onChange={service("regularisationDate")}
-                    />
-                    <F
-                      k="service.confirmationDate"
-                      kind="date"
-                      value={d.service?.confirmationDate}
-                      onChange={service("confirmationDate")}
-                    />
-                    <F
-                      k="service.group"
-                      kind="select"
-                      value={d.service?.group}
-                      onChange={service("group")}
-                      options={EMPLOYEE_GROUPS}
-                      optionLabels="intake.enum.GROUP"
-                    />
-                    <F
-                      k="service.officeName"
-                      value={d.service?.officeName}
-                      onChange={service("officeName")}
-                    />
-                    <F
-                      k="service.wardName"
-                      value={d.service?.wardName}
-                      onChange={service("wardName")}
-                    />
-                    {family ? (
-                      <F
-                        k="service.placeOfDeath"
-                        value={d.service?.placeOfDeath}
-                        onChange={service("placeOfDeath")}
-                      />
-                    ) : null}
-                  </Group>
-                  {!family && core.category !== "SUPERANNUATION" ? (
-                    <Group title={t("group.exit")}>
-                      <F
-                        k="service.exitOrderNo"
-                        value={d.service?.exitOrderNo}
-                        onChange={service("exitOrderNo")}
-                      />
-                      <F
-                        k="service.exitOrderDate"
-                        kind="date"
-                        value={d.service?.exitOrderDate}
-                        onChange={service("exitOrderDate")}
-                      />
-                      {core.category === "RETIRING" ? (
-                        <F
-                          k="service.vrsNoticeDate"
-                          kind="date"
-                          value={d.service?.vrsNoticeDate}
-                          onChange={service("vrsNoticeDate")}
-                        />
-                      ) : null}
-                      {core.category === "INVALID" ? (
-                        <>
-                          <F
-                            k="service.medicalBoardCertNo"
-                            value={d.service?.medicalBoardCertNo}
-                            onChange={service("medicalBoardCertNo")}
-                          />
-                          <F
-                            k="service.medicalBoardDate"
-                            kind="date"
-                            value={d.service?.medicalBoardDate}
-                            onChange={service("medicalBoardDate")}
-                          />
-                        </>
-                      ) : null}
-                    </Group>
-                  ) : null}
-                  <Rows<ServicePeriod & Record<string, unknown>>
-                    k="service.periods"
-                    title={t("group.periods")}
-                    hint={t("group.periodsHint")}
-                    rows={(d.service?.periods ?? []) as (ServicePeriod & Record<string, unknown>)[]}
-                    onChange={(rows) => service("periods")(rows)}
-                    blank={() =>
-                      ({
-                        fromDate: core.dateOfJoining,
-                        toDate: core.eventDate,
-                        bodyType: "THIS_BODY",
-                        qualifying: true,
-                      }) as ServicePeriod & Record<string, unknown>
-                    }
-                    columns={[
-                      { name: "fromDate", kind: "date", required: true },
-                      { name: "toDate", kind: "date", required: true },
-                      { name: "post" },
-                      {
-                        name: "bodyType",
-                        kind: "select",
-                        options: SERVICE_BODY_TYPES,
-                        optionLabels: "intake.enum.BODY",
-                        width: "11rem",
-                      },
-                      { name: "bodyName" },
-                      {
-                        name: "payCommissionCode",
-                        kind: "select",
-                        options: PAY_COMMISSION_CODES,
-                        width: "6rem",
-                      },
-                      { name: "qualifying", kind: "bool", width: "5rem" },
-                      { name: "pensionContributionReceived", kind: "bool", width: "5rem" },
-                      { name: "serviceBookRef" },
-                    ]}
-                  />
-                  <Rows<ServiceBreak & Record<string, unknown>>
-                    k="service.breaks"
-                    title={t("group.breaks")}
-                    hint={t("group.breaksHint")}
-                    tableCtx={{
-                      dateOfJoining: core.dateOfJoining,
-                      eventDate: core.eventDate,
-                    }}
-                    rows={(d.service?.breaks ?? []) as (ServiceBreak & Record<string, unknown>)[]}
-                    onChange={(rows) => service("breaks")(rows)}
-                    blank={() =>
-                      ({
-                        fromDate: "",
-                        toDate: "",
-                        breakType: rules?.breakTypes[0]?.code ?? "",
-                      }) as ServiceBreak & Record<string, unknown>
-                    }
-                    columns={[
-                      { name: "fromDate", kind: "date", required: true },
-                      { name: "toDate", kind: "date", required: true },
-                      {
-                        name: "breakType",
-                        kind: "select",
-                        width: "16rem",
-                        required: true,
-                        options: (rules?.breakTypes ?? []).map((b) => b.code),
-                        optionText: Object.fromEntries(
-                          (rules?.breakTypes ?? []).map((b) => [b.code, b.label]),
-                        ),
-                      },
-                      { name: "orderRef" },
-                      { name: "condoned", kind: "bool", width: "5rem" },
-                      { name: "condonationOrderRef" },
-                      { name: "remarks" },
-                    ]}
-                  />
-                  <Group
-                    title={t("group.added")}
-                    show={!config || isVisible(config, "service.addedService")}
-                  >
-                    <F
-                      k="service.addedYears"
-                      showKey="service.addedService"
-                      kind="number"
-                      value={d.service?.addedYears}
-                      onChange={service("addedYears")}
-                      required={false}
-                    />
-                    <F
-                      k="service.addedMonths"
-                      showKey="service.addedService"
-                      kind="number"
-                      value={d.service?.addedMonths}
-                      onChange={service("addedMonths")}
-                      required={false}
-                    />
-                    <F
-                      k="service.addedDays"
-                      showKey="service.addedService"
-                      kind="number"
-                      value={d.service?.addedDays}
-                      onChange={service("addedDays")}
-                      required={false}
-                    />
-                    <F
-                      k="service.addedServiceOrderRef"
-                      showKey="service.addedService"
-                      value={d.service?.addedServiceOrderRef}
-                      onChange={service("addedServiceOrderRef")}
-                    />
-                  </Group>
-                  <Group
-                    title={t("group.proceedings")}
-                    show={!config || isVisible(config, "service.proceedings")}
-                  >
-                    <F
-                      k="service.proceedings"
-                      kind="bool"
-                      value={d.service?.proceedingsPending}
-                      onChange={service("proceedingsPending")}
-                    />
-                    {d.service?.proceedingsPending ? (
-                      <>
-                        <F
-                          k="service.proceedingsKind"
-                          showKey="service.proceedings"
-                          kind="select"
-                          value={d.service?.proceedingsKind}
-                          onChange={service("proceedingsKind")}
-                          options={PROCEEDINGS_KINDS}
-                          optionLabels="intake.enum.PROCEEDINGS"
-                          required
-                        />
-                        <F
-                          k="service.proceedingsOrderRef"
-                          showKey="service.proceedings"
-                          value={d.service?.proceedingsOrderRef}
-                          onChange={service("proceedingsOrderRef")}
-                          required={false}
-                        />
-                        <F
-                          k="service.proceedingsRemarks"
-                          showKey="service.proceedings"
-                          kind="textarea"
-                          value={d.service?.proceedingsRemarks}
-                          onChange={service("proceedingsRemarks")}
-                          required={false}
-                        />
-                      </>
-                    ) : null}
-                  </Group>
-                </>
-              ) : null}
-
-              {step === "pay" ? (
-                <PayStep core={core} d={d} pay={pay} avgMonths={rules?.avgPayMonths ?? 10} />
-              ) : null}
-
-              {step === "family" ? (
-                <>
-                  {family ? (
-                    <Group title={t("sections.family")}>
-                      <F
-                        k="family.deathType"
+                        k="case.category"
                         required
                         kind="select"
-                        value={core.deathType}
-                        onChange={setC("deathType")}
-                        options={DEATH_TYPES}
-                        optionLabels="intake.enum.DEATH"
+                        value={core.category}
+                        onChange={setC("category")}
+                        options={opts.data?.categories ?? ["SUPERANNUATION"]}
+                        optionLabels="wf.category"
+                      />
+                      <F
+                        k="case.transactionType"
+                        required
+                        kind="select"
+                        value={core.transactionType}
+                        onChange={setC("transactionType")}
+                        options={TRANSACTION_TYPES}
+                        optionLabels="intake.enum.TRANSACTION"
+                      />
+                      <F
+                        k="case.department"
+                        required
+                        kind="select"
+                        value={core.departmentId}
+                        onChange={setC("departmentId")}
+                        options={(opts.data?.departments ?? []).map((x) => x.id)}
+                        optionText={deptLabels}
+                      />
+                      <F
+                        k="header.pensionerType"
+                        kind="select"
+                        value={d.header?.pensionerType ?? (family ? "FAMILY" : "SELF")}
+                        onChange={header("pensionerType")}
+                        options={PENSIONER_TYPES}
+                        optionLabels="intake.enum.PENSIONER"
+                      />
+                      <F
+                        k="header.scheme"
+                        kind="select"
+                        value={d.header?.scheme}
+                        onChange={header("scheme")}
+                        options={PENSION_SCHEMES}
+                        optionLabels="intake.enum.SCHEME"
+                      />
+                      <F
+                        k="header.payCommissionCode"
+                        kind="select"
+                        value={d.header?.payCommissionCode}
+                        onChange={header("payCommissionCode")}
+                        options={PAY_COMMISSION_CODES}
+                        optionLabels="intake.enum.PC"
+                      />
+                      <F
+                        k="header.caseSource"
+                        kind="select"
+                        value={d.header?.caseSource}
+                        onChange={header("caseSource")}
+                        options={CASE_SOURCES}
+                        optionLabels="intake.enum.SOURCE"
+                      />
+                      <F
+                        k="header.inwardNo"
+                        value={d.header?.inwardNo}
+                        onChange={header("inwardNo")}
+                      />
+                      <F
+                        k="header.inwardDate"
+                        kind="date"
+                        value={d.header?.inwardDate}
+                        onChange={header("inwardDate")}
+                      />
+                      <F
+                        k="header.applicationDate"
+                        kind="date"
+                        value={d.header?.applicationDate}
+                        onChange={header("applicationDate")}
                       />
                     </Group>
-                  ) : null}
-                  <Rows<FamilyMember & Record<string, unknown>>
-                    k="family.members"
-                    title={t("group.members")}
-                    hint={t("group.membersHint")}
-                    rows={(d.family?.members ?? []) as (FamilyMember & Record<string, unknown>)[]}
-                    onChange={(rows) => fam("members")(rows)}
-                    blank={() =>
-                      ({ name: "", relation: "SPOUSE" }) as FamilyMember & Record<string, unknown>
-                    }
-                    footer={<NominationTotal members={d.family?.members ?? []} />}
-                    columns={[
-                      { name: "name", width: "12rem", required: true },
-                      {
-                        name: "relation",
-                        kind: "select",
-                        options: RELATIONS,
-                        optionLabels: "intake.enum.RELATION",
-                        required: true,
-                      },
-                      {
-                        name: "gender",
-                        kind: "select",
-                        options: ["F", "M", "O"],
-                        optionLabels: "intake.enum.GENDER",
-                        width: "6rem",
-                      },
-                      { name: "dateOfBirth", kind: "date" },
-                      {
-                        name: "maritalStatus",
-                        kind: "select",
-                        options: MARITAL_STATUSES,
-                        optionLabels: "intake.enum.MARITAL",
-                      },
-                      { name: "dateOfMarriage", kind: "date" },
-                      { name: "isDisabled", kind: "bool", width: "5rem" },
-                      { name: "isDependent", kind: "bool", width: "5rem" },
-                      { name: "isGovtEmployeeOrPensioner", kind: "bool", width: "6rem" },
-                      { name: "guardianName" },
-                      { name: "dateOfDeath", kind: "date" },
-                      ...(family
-                        ? [{ name: "isClaimant" as const, kind: "bool" as const, width: "5rem" }]
-                        : [
-                            {
-                              name: "nominationPct" as const,
-                              kind: "number" as const,
-                              width: "6rem",
-                            },
-                          ]),
-                    ]}
-                  />
-                </>
-              ) : null}
-
-              {step === "bank" ? (
-                <Group title={t("sections.bank")}>
-                  <F k="bank.bankName" value={d.bank?.bankName} onChange={bank("bankName")} />
-                  <F k="bank.branch" value={d.bank?.branch} onChange={bank("branch")} />
-                  <F
-                    k="bank.ifsc"
-                    value={core.bankIfsc}
-                    onChange={(v) => setC("bankIfsc")(typeof v === "string" ? v.toUpperCase() : v)}
-                    maxLength={11}
-                  />
-                  <F
-                    k="bank.accountLast4"
-                    value={core.bankAccountLast4}
-                    onChange={setC("bankAccountLast4")}
-                    maxLength={4}
-                    inputMode="numeric"
-                    hint={tw("f.last4Hint")}
-                  />
-                  <F
-                    k="bank.jointWithSpouse"
-                    kind="bool"
-                    value={d.bank?.jointWithSpouse}
-                    onChange={bank("jointWithSpouse")}
-                  />
-                  <F
-                    k="bank.treasuryName"
-                    value={d.bank?.treasuryName}
-                    onChange={bank("treasuryName")}
-                  />
-                </Group>
-              ) : null}
-
-              {step === "commutation" ? (
-                <>
-                  {!family ? (
-                    <Group title={t("group.commutation")}>
+                    <Group title={tw("f.employeeSection")} hint={tw("f.syntheticHint")}>
                       <F
-                        k="commutation.opted"
-                        kind="bool"
-                        value={d.commutation?.opted}
-                        onChange={comm("opted")}
+                        k="case.employeeNo"
+                        value={core.employeeNo}
+                        onChange={setC("employeeNo")}
                       />
-                      {d.commutation?.opted ? (
-                        <>
-                  <F
-                    k="case.commutationPct"
-                    showKey="commutation.opted"
-                    required
-                    kind="text"
-                    inputMode="decimal"
-                    value={core.commutationPct}
-                    onChange={setC("commutationPct")}
-                            hint={
-                              rules?.commutationMaxPct
-                                ? `≤ ${Math.round(rules.commutationMaxPct * 100)}%`
-                                : undefined
+                      <F
+                        k="personal.sevaarthId"
+                        value={d.personal?.sevaarthId}
+                        onChange={personal("sevaarthId")}
+                      />
+                      <F
+                        k="case.employeeName"
+                        required
+                        value={core.employeeName}
+                        onChange={setEmployeeName}
+                      />
+                      <F
+                        k="personal.nameMr"
+                        value={d.personal?.nameMr}
+                        hint={t("nameMrAutoHint")}
+                        onChange={(v) => {
+                          const s = v === null ? null : String(v);
+                          nameMrManual.current = Boolean(s?.trim());
+                          personal("nameMr")(s);
+                        }}
+                      />
+                      {designationOptions.length > 0 ? (
+                        <F
+                          k="case.designation"
+                          kind="select"
+                          value={designationSelectValue}
+                          onChange={(code) => {
+                            const v = code === null ? null : String(code);
+                            const row = designationList.find((x) => x.code === v);
+                            setC("designationName")(row?.name_en ?? v);
+                          }}
+                          options={designationOptions}
+                          optionText={designationLabels}
+                        />
+                      ) : (
+                        <F
+                          k="case.designation"
+                          value={core.designationName}
+                          onChange={setC("designationName")}
+                        />
+                      )}
+                      <F
+                        k="case.gender"
+                        kind="select"
+                        value={core.gender}
+                        onChange={setC("gender")}
+                        options={["F", "M", "O"]}
+                        optionLabels="intake.enum.GENDER"
+                      />
+                      <F
+                        k="case.dateOfBirth"
+                        required
+                        kind="date"
+                        value={core.dateOfBirth}
+                        onChange={setC("dateOfBirth")}
+                      />
+                      <F
+                        k="case.dateOfJoining"
+                        required
+                        kind="date"
+                        value={core.dateOfJoining}
+                        onChange={setC("dateOfJoining")}
+                      />
+                      <F
+                        k="case.eventDate"
+                        labelKey={family ? "case.eventDateDeath" : undefined}
+                        required
+                        kind="date"
+                        value={core.eventDate}
+                        onChange={setC("eventDate")}
+                        hint={tw("f.eventHint")}
+                      />
+                      <F
+                        k="header.pensionCommencementDate"
+                        kind="date"
+                        value={d.header?.pensionCommencementDate}
+                        onChange={(v) => {
+                          pensionCommencementManual.current = true;
+                          header("pensionCommencementDate")(v);
+                        }}
+                        hint={t("pensionCommencementHint")}
+                      />
+                    </Group>
+                  </>
+                ) : null}
+
+                {step === "personal" ? (
+                  <>
+                    <Group title={t("sections.personal")}>
+                      <F
+                        k="personal.fatherOrHusbandName"
+                        value={d.personal?.fatherOrHusbandName}
+                        onChange={personal("fatherOrHusbandName")}
+                      />
+                      <F
+                        k="personal.dobProofType"
+                        kind="select"
+                        value={d.personal?.dobProofType}
+                        onChange={personal("dobProofType")}
+                        options={DOB_PROOF_TYPES}
+                        optionLabels="intake.enum.DOB_PROOF"
+                      />
+                      <F
+                        k="personal.aadhaarLast4"
+                        value={d.personal?.aadhaarLast4}
+                        onChange={personal("aadhaarLast4")}
+                        maxLength={4}
+                        inputMode="numeric"
+                      />
+                      <F
+                        k="personal.pan"
+                        value={d.personal?.pan}
+                        onChange={(v) =>
+                          personal("pan")(typeof v === "string" ? v.toUpperCase() : v)
+                        }
+                        maxLength={10}
+                      />
+                      <F
+                        k="personal.heightCm"
+                        kind="number"
+                        value={d.personal?.heightCm}
+                        onChange={personal("heightCm")}
+                        inputMode="numeric"
+                      />
+                      <F
+                        k="personal.identificationMark1"
+                        value={d.personal?.identificationMark1}
+                        onChange={personal("identificationMark1")}
+                      />
+                      <F
+                        k="personal.identificationMark2"
+                        value={d.personal?.identificationMark2}
+                        onChange={personal("identificationMark2")}
+                      />
+                      <F
+                        k="personal.bloodGroup"
+                        value={d.personal?.bloodGroup}
+                        onChange={personal("bloodGroup")}
+                        maxLength={5}
+                      />
+                      <F
+                        k="personal.mobile"
+                        value={d.personal?.mobile}
+                        onChange={personal("mobile")}
+                        maxLength={10}
+                        inputMode="tel"
+                      />
+                      <F
+                        k="personal.email"
+                        value={d.personal?.email}
+                        onChange={personal("email")}
+                        inputMode="email"
+                      />
+                    </Group>
+                    <AddressFields
+                      k="personal.presentAddress"
+                      title={t("group.presentAddress")}
+                      value={d.personal?.presentAddress}
+                      onChange={personal("presentAddress")}
+                    />
+                    {isVisible(
+                      config ?? ({ fields: {} } as never),
+                      "personal.postRetirementAddress",
+                    ) ? (
+                      <div className="flex flex-col gap-3">
+                        <label className="flex min-h-11 items-center gap-2">
+                          <input
+                            type="checkbox"
+                            className="size-5 accent-brand"
+                            disabled={readOnly}
+                            checked={!!d.personal?.postRetirementSameAsPresent}
+                            onChange={(e) =>
+                              personal("postRetirementSameAsPresent")(e.target.checked)
                             }
                           />
-                          <F
-                            k="commutation.applicationDate"
-                            kind="date"
-                            value={d.commutation?.applicationDate}
-                            onChange={comm("applicationDate")}
+                          {t("sameAddress")}
+                        </label>
+                        {!d.personal?.postRetirementSameAsPresent ? (
+                          <AddressFields
+                            k="personal.postRetirementAddress"
+                            title={t("group.postAddress")}
+                            value={d.personal?.postRetirementAddress}
+                            onChange={personal("postRetirementAddress")}
                           />
-                          <F
-                            k="case.commutationPaymentDate"
-                            showKey="commutation.opted"
-                            required={false}
-                            kind="date"
-                            value={core.commutationPaymentDate}
-                            onChange={setC("commutationPaymentDate")}
-                          />
-                        </>
-                      ) : null}
-                    </Group>
-                  ) : null}
-                  <Group title={t("group.gratuity")}>
-                    <F
-                      k="gratuity.provisionalPaidAmount"
-                      showKey="gratuity.provisional"
-                      kind="number"
-                      value={d.gratuity?.provisionalPaidAmount}
-                      onChange={grat("provisionalPaidAmount")}
-                    />
-                    <F
-                      k="gratuity.provisionalOrderNo"
-                      showKey="gratuity.provisional"
-                      value={d.gratuity?.provisionalOrderNo}
-                      onChange={grat("provisionalOrderNo")}
-                      required={false}
-                    />
-                    <F
-                      k="gratuity.provisionalVoucherNo"
-                      showKey="gratuity.provisional"
-                      value={d.gratuity?.provisionalVoucherNo}
-                      onChange={grat("provisionalVoucherNo")}
-                      required={false}
-                    />
-                    <F
-                      k="gratuity.provisionalPaidOn"
-                      showKey="gratuity.provisional"
-                      kind="date"
-                      value={d.gratuity?.provisionalPaidOn}
-                      onChange={grat("provisionalPaidOn")}
-                      required={false}
-                    />
-                    <F
-                      k="gratuity.withheldAmount"
-                      showKey="gratuity.withheld"
-                      kind="number"
-                      value={d.gratuity?.withheldAmount}
-                      onChange={grat("withheldAmount")}
-                    />
-                    <F
-                      k="gratuity.withheldReason"
-                      showKey="gratuity.withheld"
-                      value={d.gratuity?.withheldReason}
-                      onChange={grat("withheldReason")}
-                      required={false}
-                    />
-                  </Group>
-                </>
-              ) : null}
-
-              {step === "recoveries" ? (
-                <>
-                  <Rows<Recovery & Record<string, unknown>>
-                    k="recoveries"
-                    title={t("group.recoveries")}
-                    rows={(d.recoveries ?? []) as (Recovery & Record<string, unknown>)[]}
-                    onChange={(rows) => setList("recoveries")(rows)}
-                    blank={() =>
-                      ({ type: "HBA", fromSource: "GRATUITY", balanceAmount: 0 }) as Recovery &
-                        Record<string, unknown>
-                    }
-                    columns={[
-                      {
-                        name: "type",
-                        kind: "select",
-                        options: RECOVERY_TYPES,
-                        optionLabels: "intake.enum.RECOVERY",
-                        width: "12rem",
-                        required: true,
-                      },
-                      {
-                        name: "fromSource",
-                        kind: "select",
-                        options: RECOVERY_SOURCES,
-                        optionLabels: "intake.enum.RECOVERY_FROM",
-                        required: true,
-                      },
-                      { name: "sanctionAmount", kind: "number" },
-                      { name: "fromDate", kind: "date" },
-                      { name: "toDate", kind: "date" },
-                      { name: "instalmentsTotal", kind: "number", width: "5rem" },
-                      { name: "instalmentsPaid", kind: "number", width: "5rem" },
-                      { name: "instalmentAmount", kind: "number" },
-                      { name: "balanceAmount", kind: "number", required: true },
-                      { name: "orderRef" },
-                    ]}
-                  />
-                  <Rows<DuesCertificate & Record<string, unknown>>
-                    k="dues"
-                    title={t("group.dues")}
-                    rows={(d.dues ?? []) as (DuesCertificate & Record<string, unknown>)[]}
-                    onChange={(rows) => setList("dues")(rows)}
-                    blank={() =>
-                      ({
-                        certificateType: "NO_DUES_ACCOUNTS",
-                        status: "PENDING",
-                      }) as DuesCertificate & Record<string, unknown>
-                    }
-                    columns={[
-                      {
-                        name: "certificateType",
-                        kind: "select",
-                        options: DUES_CERTIFICATE_TYPES,
-                        optionLabels: "intake.enum.DUES",
-                        width: "14rem",
-                        required: true,
-                      },
-                      {
-                        name: "status",
-                        kind: "select",
-                        options: CHECK_STATUSES,
-                        optionLabels: "intake.enum.CHECK",
-                        required: true,
-                      },
-                      { name: "issuingAuthority" },
-                      { name: "certificateNo" },
-                      { name: "issuedOn", kind: "date" },
-                      { name: "quartersVacatedOn", kind: "date" },
-                    ]}
-                  />
-                </>
-              ) : null}
-
-              {step === "otherBenefits" ? (
-                <Group title={t("f.otherBenefits.self")} hint={t("otherBenefitsNote")}>
-                  <F
-                    k="otherBenefits.leaveEncashmentDays"
-                    showKey="otherBenefits"
-                    kind="number"
-                    value={d.otherBenefits?.leaveEncashmentDays}
-                    onChange={other("leaveEncashmentDays")}
-                    required={false}
-                  />
-                  <F
-                    k="otherBenefits.leaveEncashmentAmount"
-                    showKey="otherBenefits"
-                    kind="number"
-                    value={d.otherBenefits?.leaveEncashmentAmount}
-                    onChange={other("leaveEncashmentAmount")}
-                    required={false}
-                  />
-                  <F
-                    k="otherBenefits.gisAmount"
-                    showKey="otherBenefits"
-                    kind="number"
-                    value={d.otherBenefits?.gisAmount}
-                    onChange={other("gisAmount")}
-                    required={false}
-                  />
-                  <F
-                    k="otherBenefits.gpfAccountNo"
-                    showKey="otherBenefits"
-                    value={d.otherBenefits?.gpfAccountNo}
-                    onChange={other("gpfAccountNo")}
-                    required={false}
-                  />
-                  <F
-                    k="otherBenefits.gpfFinalAmount"
-                    showKey="otherBenefits"
-                    kind="number"
-                    value={d.otherBenefits?.gpfFinalAmount}
-                    onChange={other("gpfFinalAmount")}
-                    required={false}
-                  />
-                  <F
-                    k="otherBenefits.remarks"
-                    showKey="otherBenefits"
-                    kind="textarea"
-                    value={d.otherBenefits?.remarks}
-                    onChange={other("remarks")}
-                    required={false}
-                  />
-                </Group>
-              ) : null}
-
-              {step === "documents" ? (
-                <DocumentsStep
-                  documents={documents}
-                  rows={d.documents ?? []}
-                  onChange={setList("documents")}
-                />
-              ) : null}
-
-              {step === "review" ? <Review issues={displayIssues} onGo={goStep} caseId={caseId} /> : null}
-
-              <div className="mt-2 flex flex-wrap items-center gap-2 border-t-2 border-brand/15 bg-gradient-to-r from-sunken to-brand/[0.03] px-3 py-3 sm:px-4 sm:py-4">
-                {prevStep ? (
-                  <Button type="button" variant="outline" onClick={() => goStep(prevStep)}>
-                    {t("back")}
-                  </Button>
-                ) : null}
-                <span className="flex-1 text-sm text-ink-muted" aria-live="polite">
-                  {dirty ? t("unsaved") : savedAt ? t("saved", { time: savedAt }) : null}
-                </span>
-                {!readOnly ? (
-                  <>
-                    {caseId ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        loading={busy}
-                        onClick={() => void save()}
-                      >
-                        {t("saveDraft")}
-                      </Button>
-                    ) : null}
-                    {nextStep ? (
-                      <Button type="button" loading={busy} onClick={() => void save(nextStep)}>
-                        {caseId ? t("saveNext") : t("createNext")}
-                      </Button>
+                        ) : null}
+                      </div>
                     ) : null}
                   </>
                 ) : null}
-                {caseId ? (
-                  <Button asChild variant="ghost">
-                    <Link href={`/cases/${caseId}`}>{t("openCase")}</Link>
-                  </Button>
-                ) : null}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
 
-        <LivePanel preview={preview} family={family} issues={displayIssues} />
+                {step === "service" ? (
+                  <>
+                    <Group title={t("sections.service")}>
+                      <F
+                        k="service.dateOfFirstAppointment"
+                        kind="date"
+                        value={d.service?.dateOfFirstAppointment}
+                        onChange={service("dateOfFirstAppointment")}
+                      />
+                      <F
+                        k="service.appointmentNature"
+                        kind="select"
+                        value={d.service?.appointmentNature}
+                        onChange={service("appointmentNature")}
+                        options={APPOINTMENT_NATURES}
+                        optionLabels="intake.enum.APPOINTMENT"
+                      />
+                      <F
+                        k="service.regularisationDate"
+                        kind="date"
+                        value={d.service?.regularisationDate}
+                        onChange={service("regularisationDate")}
+                      />
+                      <F
+                        k="service.confirmationDate"
+                        kind="date"
+                        value={d.service?.confirmationDate}
+                        onChange={service("confirmationDate")}
+                      />
+                      <F
+                        k="service.group"
+                        kind="select"
+                        value={d.service?.group}
+                        onChange={service("group")}
+                        options={EMPLOYEE_GROUPS}
+                        optionLabels="intake.enum.GROUP"
+                      />
+                      <F
+                        k="service.officeName"
+                        value={d.service?.officeName}
+                        onChange={service("officeName")}
+                      />
+                      <F
+                        k="service.wardName"
+                        value={d.service?.wardName}
+                        onChange={service("wardName")}
+                      />
+                      {family ? (
+                        <F
+                          k="service.placeOfDeath"
+                          value={d.service?.placeOfDeath}
+                          onChange={service("placeOfDeath")}
+                        />
+                      ) : null}
+                    </Group>
+                    {!family && core.category !== "SUPERANNUATION" ? (
+                      <Group title={t("group.exit")}>
+                        <F
+                          k="service.exitOrderNo"
+                          value={d.service?.exitOrderNo}
+                          onChange={service("exitOrderNo")}
+                        />
+                        <F
+                          k="service.exitOrderDate"
+                          kind="date"
+                          value={d.service?.exitOrderDate}
+                          onChange={service("exitOrderDate")}
+                        />
+                        {core.category === "RETIRING" ? (
+                          <F
+                            k="service.vrsNoticeDate"
+                            kind="date"
+                            value={d.service?.vrsNoticeDate}
+                            onChange={service("vrsNoticeDate")}
+                          />
+                        ) : null}
+                        {core.category === "INVALID" ? (
+                          <>
+                            <F
+                              k="service.medicalBoardCertNo"
+                              value={d.service?.medicalBoardCertNo}
+                              onChange={service("medicalBoardCertNo")}
+                            />
+                            <F
+                              k="service.medicalBoardDate"
+                              kind="date"
+                              value={d.service?.medicalBoardDate}
+                              onChange={service("medicalBoardDate")}
+                            />
+                          </>
+                        ) : null}
+                      </Group>
+                    ) : null}
+                    <Rows<ServicePeriod & Record<string, unknown>>
+                      k="service.periods"
+                      title={t("group.periods")}
+                      hint={t("group.periodsHint")}
+                      rows={
+                        (d.service?.periods ?? []) as (ServicePeriod & Record<string, unknown>)[]
+                      }
+                      onChange={(rows) => service("periods")(rows)}
+                      blank={() =>
+                        ({
+                          fromDate: core.dateOfJoining,
+                          toDate: core.eventDate,
+                          bodyType: "THIS_BODY",
+                          qualifying: true,
+                        }) as ServicePeriod & Record<string, unknown>
+                      }
+                      columns={[
+                        { name: "fromDate", kind: "date", required: true },
+                        { name: "toDate", kind: "date", required: true },
+                        { name: "post" },
+                        {
+                          name: "bodyType",
+                          kind: "select",
+                          options: SERVICE_BODY_TYPES,
+                          optionLabels: "intake.enum.BODY",
+                          width: "11rem",
+                        },
+                        { name: "bodyName" },
+                        {
+                          name: "payCommissionCode",
+                          kind: "select",
+                          options: PAY_COMMISSION_CODES,
+                          width: "6rem",
+                        },
+                        { name: "qualifying", kind: "bool", width: "5rem" },
+                        { name: "pensionContributionReceived", kind: "bool", width: "5rem" },
+                        { name: "serviceBookRef" },
+                      ]}
+                    />
+                    <Rows<ServiceBreak & Record<string, unknown>>
+                      k="service.breaks"
+                      title={t("group.breaks")}
+                      hint={t("group.breaksHint")}
+                      tableCtx={{
+                        dateOfJoining: core.dateOfJoining,
+                        eventDate: core.eventDate,
+                      }}
+                      rows={(d.service?.breaks ?? []) as (ServiceBreak & Record<string, unknown>)[]}
+                      onChange={(rows) => service("breaks")(rows)}
+                      blank={() =>
+                        ({
+                          fromDate: "",
+                          toDate: "",
+                          breakType: rules?.breakTypes[0]?.code ?? "",
+                        }) as ServiceBreak & Record<string, unknown>
+                      }
+                      columns={[
+                        { name: "fromDate", kind: "date", required: true },
+                        { name: "toDate", kind: "date", required: true },
+                        {
+                          name: "breakType",
+                          kind: "select",
+                          width: "16rem",
+                          required: true,
+                          options: (rules?.breakTypes ?? []).map((b) => b.code),
+                          optionText: Object.fromEntries(
+                            (rules?.breakTypes ?? []).map((b) => [b.code, b.label]),
+                          ),
+                        },
+                        { name: "orderRef" },
+                        { name: "condoned", kind: "bool", width: "5rem" },
+                        { name: "condonationOrderRef" },
+                        { name: "remarks" },
+                      ]}
+                    />
+                    <Group
+                      title={t("group.added")}
+                      show={!config || isVisible(config, "service.addedService")}
+                    >
+                      <F
+                        k="service.addedYears"
+                        showKey="service.addedService"
+                        kind="number"
+                        value={d.service?.addedYears}
+                        onChange={service("addedYears")}
+                        required={false}
+                      />
+                      <F
+                        k="service.addedMonths"
+                        showKey="service.addedService"
+                        kind="number"
+                        value={d.service?.addedMonths}
+                        onChange={service("addedMonths")}
+                        required={false}
+                      />
+                      <F
+                        k="service.addedDays"
+                        showKey="service.addedService"
+                        kind="number"
+                        value={d.service?.addedDays}
+                        onChange={service("addedDays")}
+                        required={false}
+                      />
+                      <F
+                        k="service.addedServiceOrderRef"
+                        showKey="service.addedService"
+                        value={d.service?.addedServiceOrderRef}
+                        onChange={service("addedServiceOrderRef")}
+                      />
+                    </Group>
+                    <Group
+                      title={t("group.proceedings")}
+                      show={!config || isVisible(config, "service.proceedings")}
+                    >
+                      <F
+                        k="service.proceedings"
+                        kind="bool"
+                        value={d.service?.proceedingsPending}
+                        onChange={service("proceedingsPending")}
+                      />
+                      {d.service?.proceedingsPending ? (
+                        <>
+                          <F
+                            k="service.proceedingsKind"
+                            showKey="service.proceedings"
+                            kind="select"
+                            value={d.service?.proceedingsKind}
+                            onChange={service("proceedingsKind")}
+                            options={PROCEEDINGS_KINDS}
+                            optionLabels="intake.enum.PROCEEDINGS"
+                            required
+                          />
+                          <F
+                            k="service.proceedingsOrderRef"
+                            showKey="service.proceedings"
+                            value={d.service?.proceedingsOrderRef}
+                            onChange={service("proceedingsOrderRef")}
+                            required={false}
+                          />
+                          <F
+                            k="service.proceedingsRemarks"
+                            showKey="service.proceedings"
+                            kind="textarea"
+                            value={d.service?.proceedingsRemarks}
+                            onChange={service("proceedingsRemarks")}
+                            required={false}
+                          />
+                        </>
+                      ) : null}
+                    </Group>
+                  </>
+                ) : null}
+
+                {step === "pay" ? (
+                  <PayStep core={core} d={d} pay={pay} avgMonths={rules?.avgPayMonths ?? 10} />
+                ) : null}
+
+                {step === "family" ? (
+                  <>
+                    {family ? (
+                      <Group title={t("sections.family")}>
+                        <F
+                          k="family.deathType"
+                          required
+                          kind="select"
+                          value={core.deathType}
+                          onChange={setC("deathType")}
+                          options={DEATH_TYPES}
+                          optionLabels="intake.enum.DEATH"
+                        />
+                      </Group>
+                    ) : null}
+                    <Rows<FamilyMember & Record<string, unknown>>
+                      k="family.members"
+                      title={t("group.members")}
+                      hint={t("group.membersHint")}
+                      rows={(d.family?.members ?? []) as (FamilyMember & Record<string, unknown>)[]}
+                      onChange={(rows) => fam("members")(rows)}
+                      blank={() =>
+                        ({ name: "", relation: "SPOUSE" }) as FamilyMember & Record<string, unknown>
+                      }
+                      footer={<NominationTotal members={d.family?.members ?? []} />}
+                      columns={[
+                        { name: "name", width: "12rem", required: true },
+                        {
+                          name: "relation",
+                          kind: "select",
+                          options: RELATIONS,
+                          optionLabels: "intake.enum.RELATION",
+                          required: true,
+                        },
+                        {
+                          name: "gender",
+                          kind: "select",
+                          options: ["F", "M", "O"],
+                          optionLabels: "intake.enum.GENDER",
+                          width: "6rem",
+                        },
+                        { name: "dateOfBirth", kind: "date" },
+                        {
+                          name: "maritalStatus",
+                          kind: "select",
+                          options: MARITAL_STATUSES,
+                          optionLabels: "intake.enum.MARITAL",
+                        },
+                        { name: "dateOfMarriage", kind: "date" },
+                        { name: "isDisabled", kind: "bool", width: "5rem" },
+                        { name: "isDependent", kind: "bool", width: "5rem" },
+                        { name: "isGovtEmployeeOrPensioner", kind: "bool", width: "6rem" },
+                        { name: "guardianName" },
+                        { name: "dateOfDeath", kind: "date" },
+                        ...(family
+                          ? [{ name: "isClaimant" as const, kind: "bool" as const, width: "5rem" }]
+                          : [
+                              {
+                                name: "nominationPct" as const,
+                                kind: "number" as const,
+                                width: "6rem",
+                              },
+                            ]),
+                      ]}
+                    />
+                  </>
+                ) : null}
+
+                {step === "bank" ? (
+                  <Group title={t("sections.bank")}>
+                    <F k="bank.bankName" value={d.bank?.bankName} onChange={bank("bankName")} />
+                    <F k="bank.branch" value={d.bank?.branch} onChange={bank("branch")} />
+                    <F
+                      k="bank.ifsc"
+                      value={core.bankIfsc}
+                      onChange={(v) =>
+                        setC("bankIfsc")(typeof v === "string" ? v.toUpperCase() : v)
+                      }
+                      maxLength={11}
+                    />
+                    <F
+                      k="bank.accountLast4"
+                      value={core.bankAccountLast4}
+                      onChange={setC("bankAccountLast4")}
+                      maxLength={4}
+                      inputMode="numeric"
+                      hint={tw("f.last4Hint")}
+                    />
+                    <F
+                      k="bank.jointWithSpouse"
+                      kind="bool"
+                      value={d.bank?.jointWithSpouse}
+                      onChange={bank("jointWithSpouse")}
+                    />
+                    <F
+                      k="bank.treasuryName"
+                      value={d.bank?.treasuryName}
+                      onChange={bank("treasuryName")}
+                    />
+                  </Group>
+                ) : null}
+
+                {step === "commutation" ? (
+                  <>
+                    {!family ? (
+                      <Group title={t("group.commutation")}>
+                        <F
+                          k="commutation.opted"
+                          kind="bool"
+                          value={d.commutation?.opted}
+                          onChange={comm("opted")}
+                        />
+                        {d.commutation?.opted ? (
+                          <>
+                            <F
+                              k="case.commutationPct"
+                              showKey="commutation.opted"
+                              required
+                              kind="text"
+                              inputMode="decimal"
+                              value={core.commutationPct}
+                              onChange={setC("commutationPct")}
+                              hint={
+                                rules?.commutationMaxPct
+                                  ? `≤ ${Math.round(rules.commutationMaxPct * 100)}%`
+                                  : undefined
+                              }
+                            />
+                            <F
+                              k="commutation.applicationDate"
+                              kind="date"
+                              value={d.commutation?.applicationDate}
+                              onChange={comm("applicationDate")}
+                            />
+                            <F
+                              k="case.commutationPaymentDate"
+                              showKey="commutation.opted"
+                              required={false}
+                              kind="date"
+                              value={core.commutationPaymentDate}
+                              onChange={setC("commutationPaymentDate")}
+                            />
+                          </>
+                        ) : null}
+                      </Group>
+                    ) : null}
+                    <Group title={t("group.gratuity")}>
+                      <F
+                        k="gratuity.provisionalPaidAmount"
+                        showKey="gratuity.provisional"
+                        kind="number"
+                        value={d.gratuity?.provisionalPaidAmount}
+                        onChange={grat("provisionalPaidAmount")}
+                      />
+                      <F
+                        k="gratuity.provisionalOrderNo"
+                        showKey="gratuity.provisional"
+                        value={d.gratuity?.provisionalOrderNo}
+                        onChange={grat("provisionalOrderNo")}
+                        required={false}
+                      />
+                      <F
+                        k="gratuity.provisionalVoucherNo"
+                        showKey="gratuity.provisional"
+                        value={d.gratuity?.provisionalVoucherNo}
+                        onChange={grat("provisionalVoucherNo")}
+                        required={false}
+                      />
+                      <F
+                        k="gratuity.provisionalPaidOn"
+                        showKey="gratuity.provisional"
+                        kind="date"
+                        value={d.gratuity?.provisionalPaidOn}
+                        onChange={grat("provisionalPaidOn")}
+                        required={false}
+                      />
+                      <F
+                        k="gratuity.withheldAmount"
+                        showKey="gratuity.withheld"
+                        kind="number"
+                        value={d.gratuity?.withheldAmount}
+                        onChange={grat("withheldAmount")}
+                      />
+                      <F
+                        k="gratuity.withheldReason"
+                        showKey="gratuity.withheld"
+                        value={d.gratuity?.withheldReason}
+                        onChange={grat("withheldReason")}
+                        required={false}
+                      />
+                    </Group>
+                  </>
+                ) : null}
+
+                {step === "recoveries" ? (
+                  <>
+                    <Rows<Recovery & Record<string, unknown>>
+                      k="recoveries"
+                      title={t("group.recoveries")}
+                      rows={(d.recoveries ?? []) as (Recovery & Record<string, unknown>)[]}
+                      onChange={(rows) => setList("recoveries")(rows)}
+                      blank={() =>
+                        ({ type: "HBA", fromSource: "GRATUITY", balanceAmount: 0 }) as Recovery &
+                          Record<string, unknown>
+                      }
+                      columns={[
+                        {
+                          name: "type",
+                          kind: "select",
+                          options: RECOVERY_TYPES,
+                          optionLabels: "intake.enum.RECOVERY",
+                          width: "12rem",
+                          required: true,
+                        },
+                        {
+                          name: "fromSource",
+                          kind: "select",
+                          options: RECOVERY_SOURCES,
+                          optionLabels: "intake.enum.RECOVERY_FROM",
+                          required: true,
+                        },
+                        { name: "sanctionAmount", kind: "number" },
+                        { name: "fromDate", kind: "date" },
+                        { name: "toDate", kind: "date" },
+                        { name: "instalmentsTotal", kind: "number", width: "5rem" },
+                        { name: "instalmentsPaid", kind: "number", width: "5rem" },
+                        { name: "instalmentAmount", kind: "number" },
+                        { name: "balanceAmount", kind: "number", required: true },
+                        { name: "orderRef" },
+                      ]}
+                    />
+                    <Rows<DuesCertificate & Record<string, unknown>>
+                      k="dues"
+                      title={t("group.dues")}
+                      rows={(d.dues ?? []) as (DuesCertificate & Record<string, unknown>)[]}
+                      onChange={(rows) => setList("dues")(rows)}
+                      blank={() =>
+                        ({
+                          certificateType: "NO_DUES_ACCOUNTS",
+                          status: "PENDING",
+                        }) as DuesCertificate & Record<string, unknown>
+                      }
+                      columns={[
+                        {
+                          name: "certificateType",
+                          kind: "select",
+                          options: DUES_CERTIFICATE_TYPES,
+                          optionLabels: "intake.enum.DUES",
+                          width: "14rem",
+                          required: true,
+                        },
+                        {
+                          name: "status",
+                          kind: "select",
+                          options: CHECK_STATUSES,
+                          optionLabels: "intake.enum.CHECK",
+                          required: true,
+                        },
+                        { name: "issuingAuthority" },
+                        { name: "certificateNo" },
+                        { name: "issuedOn", kind: "date" },
+                        { name: "quartersVacatedOn", kind: "date" },
+                      ]}
+                    />
+                  </>
+                ) : null}
+
+                {step === "otherBenefits" ? (
+                  <Group title={t("f.otherBenefits.self")} hint={t("otherBenefitsNote")}>
+                    <F
+                      k="otherBenefits.leaveEncashmentDays"
+                      showKey="otherBenefits"
+                      kind="number"
+                      value={d.otherBenefits?.leaveEncashmentDays}
+                      onChange={other("leaveEncashmentDays")}
+                      required={false}
+                    />
+                    <F
+                      k="otherBenefits.leaveEncashmentAmount"
+                      showKey="otherBenefits"
+                      kind="number"
+                      value={d.otherBenefits?.leaveEncashmentAmount}
+                      onChange={other("leaveEncashmentAmount")}
+                      required={false}
+                    />
+                    <F
+                      k="otherBenefits.gisAmount"
+                      showKey="otherBenefits"
+                      kind="number"
+                      value={d.otherBenefits?.gisAmount}
+                      onChange={other("gisAmount")}
+                      required={false}
+                    />
+                    <F
+                      k="otherBenefits.gpfAccountNo"
+                      showKey="otherBenefits"
+                      value={d.otherBenefits?.gpfAccountNo}
+                      onChange={other("gpfAccountNo")}
+                      required={false}
+                    />
+                    <F
+                      k="otherBenefits.gpfFinalAmount"
+                      showKey="otherBenefits"
+                      kind="number"
+                      value={d.otherBenefits?.gpfFinalAmount}
+                      onChange={other("gpfFinalAmount")}
+                      required={false}
+                    />
+                    <F
+                      k="otherBenefits.remarks"
+                      showKey="otherBenefits"
+                      kind="textarea"
+                      value={d.otherBenefits?.remarks}
+                      onChange={other("remarks")}
+                      required={false}
+                    />
+                  </Group>
+                ) : null}
+
+                {step === "documents" ? (
+                  <DocumentsStep
+                    documents={documents}
+                    rows={d.documents ?? []}
+                    onChange={setList("documents")}
+                  />
+                ) : null}
+
+                {step === "review" ? (
+                  <Review issues={displayIssues} onGo={goStep} caseId={caseId} />
+                ) : null}
+
+                <div className="mt-2 flex flex-wrap items-center gap-2 border-t-2 border-brand/15 bg-gradient-to-r from-sunken to-brand/[0.03] px-3 py-3 sm:px-4 sm:py-4">
+                  {prevStep ? (
+                    <Button type="button" variant="outline" onClick={() => goStep(prevStep)}>
+                      {t("back")}
+                    </Button>
+                  ) : null}
+                  <span className="flex-1 text-sm text-ink-muted" aria-live="polite">
+                    {dirty ? t("unsaved") : savedAt ? t("saved", { time: savedAt }) : null}
+                  </span>
+                  {!readOnly ? (
+                    <>
+                      {caseId ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          loading={busy}
+                          onClick={() => void save()}
+                        >
+                          {t("saveDraft")}
+                        </Button>
+                      ) : null}
+                      {nextStep ? (
+                        <Button type="button" loading={busy} onClick={() => void save(nextStep)}>
+                          {caseId ? t("saveNext") : t("createNext")}
+                        </Button>
+                      ) : null}
+                    </>
+                  ) : null}
+                  {caseId ? (
+                    <Button asChild variant="ghost">
+                      <Link href={`/cases/${caseId}`}>{t("openCase")}</Link>
+                    </Button>
+                  ) : null}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <LivePanel preview={preview} family={family} issues={displayIssues} />
         </div>
       </div>
     </IntakeContext.Provider>
@@ -1557,8 +1587,8 @@ function PayStep({
       payCommissionCode: x.payCommissionCode ?? pc ?? undefined,
       levelCode: x.levelCode ?? undefined,
       basicPay: x.basicPay ?? undefined,
-      gradePay: c === "6PC" ? x.gradePay ?? undefined : undefined,
-      dearnessPay: c === "4PC" || c === "5PC" ? x.dearnessPay ?? undefined : undefined,
+      gradePay: c === "6PC" ? (x.gradePay ?? undefined) : undefined,
+      dearnessPay: c === "4PC" || c === "5PC" ? (x.dearnessPay ?? undefined) : undefined,
       npa: x.npa ?? undefined,
       otherPensionable: x.otherPensionable ?? undefined,
     };
@@ -1569,8 +1599,7 @@ function PayStep({
     return c === "4PC" || c === "5PC";
   };
   const showGradePayCol = pc === "6PC" || months.some(monthNeedsGradePay);
-  const showDearnessCol =
-    pc === "4PC" || pc === "5PC" || months.some(monthNeedsDearness);
+  const showDearnessCol = pc === "4PC" || pc === "5PC" || months.some(monthNeedsDearness);
   useEffect(() => {
     if (pc && pc !== "6PC" && p.gradePay != null) pay("gradePay")(null);
   }, [pc, pay, p.gradePay]);
@@ -1989,7 +2018,13 @@ function LivePanel({
                 <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
                   {t(key)}
                 </dt>
-                <dd className={highlight ? "mt-0.5 text-base font-bold tabular text-brand" : "mt-0.5 font-medium tabular-nums"}>
+                <dd
+                  className={
+                    highlight
+                      ? "mt-0.5 text-base font-bold tabular text-brand"
+                      : "mt-0.5 font-medium tabular-nums"
+                  }
+                >
                   {val}
                 </dd>
               </div>
@@ -2029,7 +2064,9 @@ function LivePanel({
           <div
             className={cn(
               "rounded-md border px-3 py-2.5 text-sm font-medium",
-              errs ? "border-status-bad/30 bg-status-bad/10 text-status-bad" : "border-status-good/30 bg-status-good/10 text-status-good",
+              errs
+                ? "border-status-bad/30 bg-status-bad/10 text-status-bad"
+                : "border-status-good/30 bg-status-good/10 text-status-good",
             )}
           >
             {t("issuesCount", { count: errs })}

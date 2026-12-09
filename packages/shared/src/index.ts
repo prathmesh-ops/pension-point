@@ -20,3 +20,4 @@ export * from "./pay-concordance-reference.js";
 export * from "./pensioners.js";
 export * from "./demo-pensioners.js";
 export * from "./demo-pensioner-history.js";
+export * from "./operations.js";

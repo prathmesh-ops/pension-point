@@ -203,26 +203,18 @@
   "users_sample": [
     {
       "username": "tmc.clerk.health",
-      "name": "S. Gaikwad (synthetic)",
+      "name": "Snehal Gaikwad (synthetic)",
       "designation": "EST_CLERK",
-      "scope": {
-        "departments": [
-          "HEALTH"
-        ]
-      },
+      "scope": "ALL",
       "roles": [
         "CLERK"
       ]
     },
     {
       "username": "tmc.hod.health",
-      "name": "A. Deshpande (synthetic)",
+      "name": "Anil Deshpande (synthetic)",
       "designation": "HOD",
-      "scope": {
-        "departments": [
-          "HEALTH"
-        ]
-      },
+      "scope": "ALL",
       "roles": [
         "APPROVER"
       ]

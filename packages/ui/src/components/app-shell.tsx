@@ -24,6 +24,8 @@ export interface AppShellProps {
   tenant: {
     /** Display name, e.g. "TMC – Pension Point". */
     productName: string;
+    /** Optional short subtitle under the brand name in the sidebar. */
+    subtitle?: string;
     logoSrc?: string;
     logoAlt: string;
   };
@@ -37,8 +39,12 @@ export interface AppShellProps {
   };
   /** Optional label above the role line in the header, e.g. "Role". */
   roleHeading?: string;
+  /** Optional center/left header content (e.g. search bar). */
+  headerLeading?: ReactNode;
   /** Right side of the header: language toggle, posting switcher, sign out. */
   headerActions?: ReactNode;
+  /** Optional footer anchored at the bottom of the sidebar. */
+  sidebarFooter?: ReactNode;
   nav: NavSection[];
   navLabel: string;
   openMenuLabel: string;
@@ -48,16 +54,25 @@ export interface AppShellProps {
   children: ReactNode;
 }
 
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
+  return `${parts[0]![0] ?? ""}${parts[parts.length - 1]![0] ?? ""}`.toUpperCase();
+}
+
 /**
- * Staff layout (docs/11 §2): branded header, left navigation by role, main content.
- * Below 1024px the nav moves into a slide-in drawer.
+ * Staff layout: branded dark-surface left navigation sidebar paired with a clean light
+ * utility header. Below 1024px the sidebar moves into a slide-in drawer.
  */
 export function AppShell({
   tenant,
   environmentLabel,
   user,
   roleHeading,
+  headerLeading,
   headerActions,
+  sidebarFooter,
   nav,
   navLabel,
   openMenuLabel,
@@ -67,12 +82,34 @@ export function AppShell({
 }: AppShellProps) {
   const [open, setOpen] = useState(false);
 
+  const brandBlock = (
+    <div className="flex items-center gap-3 px-2 py-2">
+      {tenant.logoSrc ? (
+        <img
+          src={tenant.logoSrc}
+          alt={tenant.logoAlt}
+          width={40}
+          height={40}
+          className="size-10 shrink-0 rounded-full bg-white object-contain p-0.5 shadow-xs"
+        />
+      ) : null}
+      <div className="min-w-0">
+        <p className="truncate text-[15px] font-bold leading-tight text-on-brand">
+          {tenant.productName}
+        </p>
+        {tenant.subtitle ? (
+          <p className="truncate text-xs text-on-brand/70">{tenant.subtitle}</p>
+        ) : null}
+      </div>
+    </div>
+  );
+
   const navList = (onNavigate?: () => void) => (
     <div className="flex flex-col gap-4">
       {nav.map((section, si) => (
         <div key={section.label ?? si} className="flex flex-col gap-0.5">
           {section.label ? (
-            <p className="px-3 pt-2 pb-1 text-sm font-semibold text-ink-muted">{section.label}</p>
+            <p className="px-3 pt-1 pb-1 text-xs font-medium text-on-brand/55">{section.label}</p>
           ) : null}
           {section.items.map((item) => {
             const Icon = item.icon;
@@ -83,21 +120,29 @@ export function AppShell({
                 onClick={onNavigate}
                 aria-current={item.active ? "page" : undefined}
                 className={cn(
-                  "group relative flex min-h-11 items-center gap-3 rounded-md px-3 text-base text-ink transition-colors duration-150",
-                  "hover:bg-brand/6",
-                  item.active && "bg-brand/10 font-semibold text-brand",
+                  "group relative flex min-h-10 items-center gap-3 rounded-xl px-3 text-[14px] text-on-brand/85 transition-colors duration-150",
+                  "hover:bg-white/10 hover:text-on-brand",
+                  item.active && "bg-white/15 font-semibold text-on-brand",
                 )}
               >
                 {item.active ? (
                   <span
                     aria-hidden
-                    className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-brand"
+                    className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-accent"
                   />
                 ) : null}
-                {Icon ? <Icon aria-hidden className="size-5 shrink-0 opacity-80" /> : null}
-                <span className="flex-1 py-2 leading-snug">{item.label}</span>
+                {Icon ? (
+                  <Icon
+                    aria-hidden
+                    className={cn(
+                      "size-[17px] shrink-0 transition-opacity",
+                      item.active ? "opacity-100" : "opacity-75 group-hover:opacity-100",
+                    )}
+                  />
+                ) : null}
+                <span className="flex-1 py-1.5 leading-snug">{item.label}</span>
                 {item.count ? (
-                  <span className="tabular rounded-full bg-accent-2 px-2 text-sm font-semibold text-on-accent-2">
+                  <span className="tabular grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[11px] font-bold text-on-accent">
                     {item.count}
                   </span>
                 ) : null}
@@ -110,86 +155,109 @@ export function AppShell({
   );
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh">
       <a
         href="#main"
-        className="sr-only z-50 rounded-md bg-surface px-4 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+        className="sr-only z-50 rounded-md bg-surface px-4 py-2 text-ink shadow-md focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
       >
         {skipToContentLabel}
       </a>
-      <header
-        data-pp-chrome
-        className="sticky top-0 z-40 flex min-h-16 items-center gap-3 bg-brand px-3 text-on-brand shadow-sm sm:px-4"
-      >
-        <D.Root open={open} onOpenChange={setOpen}>
-          <D.Trigger
-            className="grid size-11 place-items-center rounded-md hover:bg-white/10 lg:hidden"
-            aria-label={openMenuLabel}
-          >
-            <Menu aria-hidden className="size-6" />
-          </D.Trigger>
-          <D.Portal>
-            <D.Overlay className="fixed inset-0 z-40 bg-ink/40 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
-            <D.Content
-              aria-describedby={undefined}
-              className="fixed inset-y-0 left-0 z-50 w-[min(85vw,20rem)] overflow-y-auto bg-surface p-3 shadow-xl duration-200 data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:animate-in data-[state=open]:slide-in-from-left"
-            >
-              <D.Title className="px-3 py-2 font-semibold">{tenant.productName}</D.Title>
-              <nav aria-label={navLabel}>{navList()}</nav>
-            </D.Content>
-          </D.Portal>
-        </D.Root>
 
-        {tenant.logoSrc ? (
-          <img
-            src={tenant.logoSrc}
-            alt={tenant.logoAlt}
-            width={40}
-            height={40}
-            className="size-10 rounded-md bg-white object-contain p-0.5"
-          />
+      <aside
+        data-pp-chrome
+        className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-brand/20 bg-brand text-on-brand lg:flex"
+      >
+        <div className="px-3 pt-3 pb-1">{brandBlock}</div>
+        <div className="flex-1 overflow-y-auto px-3 py-2">
+          <nav aria-label={navLabel}>{navList()}</nav>
+        </div>
+        {sidebarFooter ? (
+          <div className="border-t border-white/12 px-4 py-3 text-xs text-on-brand/80">
+            {sidebarFooter}
+          </div>
         ) : null}
-        <span className="min-w-0 truncate text-base font-semibold sm:text-lg">
-          {tenant.productName}
-        </span>
-        {environmentLabel ? (
-          <span
-            role="status"
-            className="hidden rounded-full bg-accent px-2.5 py-0.5 text-sm font-semibold whitespace-nowrap text-on-accent sm:inline-block"
-          >
-            {environmentLabel}
-          </span>
-        ) : null}
-        <span className="flex-1" />
-        {user ? (
-          <span className="hidden max-w-[14rem] text-right leading-tight sm:block">
-            <span className="block truncate text-sm font-semibold">{user.name}</span>
-            {user.role ? (
-              <>
-                {roleHeading ? (
-                  <span className="block text-xs font-semibold tracking-wide uppercase opacity-70">
-                    {roleHeading}
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header
+          data-pp-chrome
+          className="sticky top-0 z-40 flex h-16 items-center gap-3 border-b border-line/70 bg-surface px-4 text-ink sm:px-6"
+        >
+          <D.Root open={open} onOpenChange={setOpen}>
+            <D.Trigger
+              className="grid size-11 shrink-0 place-items-center rounded-md border border-line hover:bg-sunken lg:hidden"
+              aria-label={openMenuLabel}
+            >
+              <Menu aria-hidden className="size-5" />
+            </D.Trigger>
+            <D.Portal>
+              <D.Overlay className="fixed inset-0 z-40 bg-ink/40 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+              <D.Content
+                aria-describedby={undefined}
+                className="fixed inset-y-0 left-0 z-50 flex w-[min(85vw,20rem)] flex-col bg-brand text-on-brand shadow-xl duration-200 data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:animate-in data-[state=open]:slide-in-from-left"
+              >
+                <div className="border-b border-white/15 px-3 py-3">
+                  <D.Title className="sr-only">{tenant.productName}</D.Title>
+                  {brandBlock}
+                </div>
+                <div className="flex-1 overflow-y-auto p-3">
+                  <nav aria-label={navLabel}>{navList(() => setOpen(false))}</nav>
+                </div>
+                {sidebarFooter ? (
+                  <div className="border-t border-white/15 p-3 text-xs text-on-brand/80">
+                    {sidebarFooter}
+                  </div>
+                ) : null}
+              </D.Content>
+            </D.Portal>
+          </D.Root>
+
+          {headerLeading ? (
+            <div className="hidden min-w-0 flex-1 max-w-md md:block">{headerLeading}</div>
+          ) : null}
+
+          <span className="flex-1" />
+
+          <div className="flex min-w-0 items-center gap-2 lg:sr-only">
+            <span className="truncate text-sm font-semibold text-brand sm:text-base">
+              {tenant.productName}
+            </span>
+            {environmentLabel ? (
+              <span
+                role="status"
+                className="rounded-full bg-accent/90 px-2.5 py-0.5 text-[11px] font-bold tracking-wide whitespace-nowrap text-on-accent"
+              >
+                {environmentLabel}
+              </span>
+            ) : null}
+          </div>
+
+          {headerActions ? <div className="flex items-center gap-2">{headerActions}</div> : null}
+
+          {user ? (
+            <div className="hidden items-center gap-2.5 rounded-xl border border-line bg-surface px-3 py-1.5 shadow-2xs sm:flex">
+              <span
+                aria-hidden
+                className="grid size-8 shrink-0 place-items-center rounded-full bg-violet-600 text-xs font-bold text-white"
+              >
+                {initialsOf(user.name)}
+              </span>
+              <span className="max-w-[12.5rem] text-left leading-tight">
+                <span className="block truncate text-xs font-bold text-ink sm:text-[13px]">
+                  {user.name}
+                </span>
+                {user.role || user.designation ? (
+                  <span className="block truncate text-[11px] text-ink-muted">
+                    {roleHeading ? `${roleHeading}: ` : ""}
+                    {[user.role, user.designation].filter(Boolean).join(" · ")}
                   </span>
                 ) : null}
-                <span className="block truncate text-sm font-semibold opacity-95">{user.role}</span>
-              </>
-            ) : null}
-            {user.designation ? (
-              <span className="block truncate text-sm opacity-80">{user.designation}</span>
-            ) : null}
-          </span>
-        ) : null}
-        {headerActions}
-      </header>
+              </span>
+            </div>
+          ) : null}
+        </header>
 
-      <div className="flex flex-1">
-        <aside
-          data-pp-chrome
-          className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-64 shrink-0 overflow-y-auto border-r border-line bg-surface p-3 lg:block"
-        >
-          <nav aria-label={navLabel}>{navList()}</nav>
-        </aside>
-        <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
+        <main id="main" tabIndex={-1} className="min-w-0 flex-1 bg-canvas outline-none">
           {children}
         </main>
       </div>
@@ -204,16 +272,32 @@ export interface PageHeaderProps {
   /** Chips beside the title (status, source). */
   meta?: ReactNode;
   actions?: ReactNode;
+  /** Optional override for the h1 typography (e.g. editorial serif on Dashboard). */
+  titleClassName?: string;
   className?: string;
 }
 
-export function PageHeader({ title, eyebrow, meta, actions, className }: PageHeaderProps) {
+export function PageHeader({
+  title,
+  eyebrow,
+  meta,
+  actions,
+  titleClassName,
+  className,
+}: PageHeaderProps) {
   return (
     <div className={cn("flex flex-wrap items-end gap-x-4 gap-y-2", className)}>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         {eyebrow ? <div className="text-sm text-ink-muted">{eyebrow}</div> : null}
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem]">{title}</h1>
+          <h1
+            className={cn(
+              "text-2xl font-semibold tracking-tight sm:text-[1.75rem]",
+              titleClassName,
+            )}
+          >
+            {title}
+          </h1>
           {meta}
         </div>
       </div>

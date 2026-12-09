@@ -5,7 +5,12 @@ import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { ServerUnavailable } from "../../components/server-unavailable";
 import { StaffShell } from "../../components/staff-shell";
-import { getQueueCount, getSession } from "../../lib/api-server";
+import {
+  getLcPendingCount,
+  getNotificationCount,
+  getQueueCount,
+  getSession,
+} from "../../lib/api-server";
 import { roleLabels } from "../../lib/role-label";
 import { getTenantShell } from "../../lib/tenant";
 
@@ -28,7 +33,14 @@ export default async function StaffLayout({ children }: { children: ReactNode })
     redirect(`/login?reason=step-up&next=${encodeURIComponent(here)}`);
   }
 
-  const queueCount = me.permissions.includes("case.action.stage") ? await getQueueCount() : null;
+  const canNotif = ["case.view.scope", "case.view.all", "pensioner.view", "request.view"].some(
+    (p) => me.permissions.includes(p),
+  );
+  const [queueCount, lcPendingCount, notificationCount] = await Promise.all([
+    me.permissions.includes("case.action.stage") ? getQueueCount() : Promise.resolve(null),
+    me.permissions.includes("pensioner.view") ? getLcPendingCount() : Promise.resolve(null),
+    canNotif ? getNotificationCount() : Promise.resolve(null),
+  ]);
   const locale = await getLocale();
   const t = await getTranslations();
   const live = tenant.status === "LIVE";
@@ -48,6 +60,8 @@ export default async function StaffLayout({ children }: { children: ReactNode })
         permissions={me.permissions}
         {...(live ? {} : { environmentLabel: t("common.draftSample") })}
         {...(queueCount ? { queueCount } : {})}
+        {...(lcPendingCount ? { lcPendingCount } : {})}
+        {...(notificationCount ? { notificationCount } : {})}
       >
         {children}
       </StaffShell>

@@ -64,6 +64,7 @@ function dto(r: RollMonthRow) {
     closedAt: r.closed_at,
     engineVersion: r.engine_version,
     version: r.version,
+    flaggedCount: r.flagged_count ?? 0,
   };
 }
 
@@ -93,6 +94,7 @@ export class RollService {
         const w = r.workflow_instance_id ? d.get(r.workflow_instance_id) : undefined;
         return {
           ...dto(r),
+          stageKey: w?.stageKey ?? null,
           stageName: w?.stageName ?? null,
           slaDueAt: w?.slaDueAt ?? null,
           sla: w?.sla ?? "NONE",

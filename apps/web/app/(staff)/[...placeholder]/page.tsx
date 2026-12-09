@@ -9,7 +9,6 @@ const PLANNED: Record<string, string> = {
   imports: "nav.import",
   roll: "nav.monthlyBill",
   adjustments: "nav.arrears",
-  reports: "nav.reports",
 };
 
 export default async function PlannedScreen({

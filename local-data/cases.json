@@ -1,0 +1,321 @@
+{
+  "tenant": "TMC",
+  "note": "Synthetic sample pension cases for local use. All names are synthetic; never use real pensioner data.",
+  "source": "apps/api/src/demo/demo.service.ts (DEMO_CASES)",
+  "cases": [
+    {
+      "input": {
+        "department": "HEALTH",
+        "category": "SUPERANNUATION",
+        "employeeName": "Sunita R. Pawar (synthetic)",
+        "designationName": "Staff Nurse",
+        "gender": "F",
+        "dateOfBirth": "1968-12-04",
+        "dateOfJoining": "1993-07-01",
+        "eventDate": "2026-12-31",
+        "lastPay": 68400,
+        "monthlyPay": [66400, 66400, 66400, 66400, 66400, 68400, 68400, 68400, 68400, 68400],
+        "commutationPct": 0.4,
+        "commutationPaymentDate": "2027-02-15",
+        "bankIfsc": "SBIN0001234",
+        "bankAccountLast4": "4821"
+      },
+      "steps": []
+    },
+    {
+      "input": {
+        "department": "HEALTH",
+        "category": "SUPERANNUATION",
+        "employeeName": "Ramesh K. Jadhav (synthetic)",
+        "designationName": "Sanitary Inspector",
+        "gender": "M",
+        "dateOfBirth": "1968-11-20",
+        "dateOfJoining": "1990-03-12",
+        "eventDate": "2026-11-30",
+        "lastPay": 72100,
+        "monthlyPay": [70000, 70000, 70000, 70000, 70000, 72100, 72100, 72100, 72100, 72100],
+        "commutationPct": 0.4,
+        "commutationPaymentDate": "2027-01-20",
+        "bankIfsc": "MAHB0000456",
+        "bankAccountLast4": "1937"
+      },
+      "steps": [{ "by": "EST_CLERK", "action": "SUBMIT" }]
+    },
+    {
+      "input": {
+        "department": "HEALTH",
+        "category": "SUPERANNUATION",
+        "employeeName": "Vijay S. More (synthetic)",
+        "designationName": "Ward Attendant",
+        "gender": "M",
+        "dateOfBirth": "1968-10-02",
+        "dateOfJoining": "1998-01-05",
+        "eventDate": "2026-10-31",
+        "lastPay": 41200,
+        "monthlyPay": [40000, 40000, 40000, 40000, 40000, 41200, 41200, 41200, 41200, 41200],
+        "commutationPct": null,
+        "bankIfsc": "BKID0007890",
+        "bankAccountLast4": "6604"
+      },
+      "steps": [
+        { "by": "EST_CLERK", "action": "SUBMIT" },
+        {
+          "by": "HOD",
+          "action": "RETURN",
+          "returnTo": "INITIATE",
+          "remarks": "Leave account for 2019-2021 is missing. Please attach it and resubmit."
+        }
+      ]
+    },
+    {
+      "input": {
+        "department": "HEALTH",
+        "category": "SUPERANNUATION",
+        "employeeName": "Meena A. Kulkarni (synthetic)",
+        "designationName": "Pharmacist",
+        "gender": "F",
+        "dateOfBirth": "1968-09-14",
+        "dateOfJoining": "1991-08-19",
+        "eventDate": "2026-09-30",
+        "lastPay": 79800,
+        "monthlyPay": [77500, 77500, 77500, 77500, 77500, 79800, 79800, 79800, 79800, 79800],
+        "commutationPct": 0.3,
+        "commutationPaymentDate": "2026-12-20",
+        "bankIfsc": "HDFC0001122",
+        "bankAccountLast4": "3390"
+      },
+      "steps": [
+        { "by": "EST_CLERK", "action": "SUBMIT" },
+        { "by": "HOD", "action": "APPROVE" }
+      ]
+    },
+    {
+      "input": {
+        "department": "HEALTH",
+        "category": "INVALID",
+        "employeeName": "Prakash D. Shinde (synthetic)",
+        "designationName": "Driver",
+        "gender": "M",
+        "dateOfBirth": "1972-03-08",
+        "dateOfJoining": "1999-06-01",
+        "eventDate": "2026-09-15",
+        "lastPay": 38600,
+        "monthlyPay": [37500, 37500, 37500, 37500, 37500, 38600, 38600, 38600, 38600, 38600],
+        "commutationPct": null,
+        "bankIfsc": "UBIN0533211",
+        "bankAccountLast4": "7713"
+      },
+      "steps": [
+        { "by": "EST_CLERK", "action": "SUBMIT" },
+        { "by": "HOD", "action": "APPROVE" },
+        { "by": "ADDL_COMMISSIONER", "action": "APPROVE" }
+      ]
+    },
+    {
+      "input": {
+        "department": "HEALTH",
+        "category": "SUPERANNUATION",
+        "employeeName": "Anil B. Deshmukh (synthetic)",
+        "designationName": "Senior Clerk",
+        "gender": "M",
+        "dateOfBirth": "1968-08-25",
+        "dateOfJoining": "1989-11-02",
+        "eventDate": "2026-08-31",
+        "lastPay": 64300,
+        "monthlyPay": [62400, 62400, 62400, 62400, 62400, 64300, 64300, 64300, 64300, 64300],
+        "commutationPct": 0.4,
+        "commutationPaymentDate": "2026-12-10",
+        "bankIfsc": "CNRB0002345",
+        "bankAccountLast4": "2208"
+      },
+      "steps": [
+        { "by": "EST_CLERK", "action": "SUBMIT" },
+        { "by": "HOD", "action": "APPROVE" },
+        { "by": "ADDL_COMMISSIONER", "action": "APPROVE" },
+        { "by": "MUNICIPAL_AUDIT_OFFICER", "action": "APPROVE" }
+      ]
+    },
+    {
+      "input": {
+        "department": "HEALTH",
+        "category": "SUPERANNUATION",
+        "employeeName": "Shobha V. Patil (synthetic)",
+        "designationName": "Lab Technician",
+        "gender": "F",
+        "dateOfBirth": "1968-07-11",
+        "dateOfJoining": "1992-02-17",
+        "eventDate": "2026-07-31",
+        "lastPay": 58900,
+        "monthlyPay": [57100, 57100, 57100, 57100, 57100, 58900, 58900, 58900, 58900, 58900],
+        "commutationPct": 0.4,
+        "commutationPaymentDate": "2026-11-25",
+        "bankIfsc": "SBIN0004567",
+        "bankAccountLast4": "5562"
+      },
+      "steps": [
+        { "by": "EST_CLERK", "action": "SUBMIT" },
+        { "by": "HOD", "action": "APPROVE" },
+        { "by": "ADDL_COMMISSIONER", "action": "APPROVE" },
+        { "by": "MUNICIPAL_AUDIT_OFFICER", "action": "APPROVE" },
+        { "by": "CAFO", "action": "APPROVE" }
+      ]
+    },
+    {
+      "input": {
+        "department": "HEALTH",
+        "category": "SUPERANNUATION",
+        "employeeName": "Dattatray M. Gaikwad (synthetic)",
+        "designationName": "Health Supervisor",
+        "gender": "M",
+        "dateOfBirth": "1968-06-03",
+        "dateOfJoining": "1988-09-26",
+        "eventDate": "2026-06-30",
+        "lastPay": 83500,
+        "monthlyPay": [81000, 81000, 81000, 81000, 81000, 83500, 83500, 83500, 83500, 83500],
+        "commutationPct": 0.4,
+        "commutationPaymentDate": "2026-10-05",
+        "bankIfsc": "BARB0THANEX",
+        "bankAccountLast4": "8045"
+      },
+      "steps": [
+        { "by": "EST_CLERK", "action": "SUBMIT" },
+        { "by": "HOD", "action": "APPROVE" },
+        { "by": "ADDL_COMMISSIONER", "action": "APPROVE" },
+        { "by": "MUNICIPAL_AUDIT_OFFICER", "action": "APPROVE" },
+        { "by": "CAFO", "action": "APPROVE" },
+        { "by": "PENSION_CELL", "action": "APPROVE" }
+      ]
+    },
+    {
+      "input": {
+        "department": "HEALTH",
+        "category": "FAMILY",
+        "employeeName": "Kiran L. Bhosale (synthetic)",
+        "designationName": "Multi-purpose Worker",
+        "gender": "M",
+        "dateOfBirth": "1975-01-19",
+        "dateOfJoining": "2003-04-01",
+        "eventDate": "2026-10-12",
+        "lastPay": 45200,
+        "monthlyPay": [44000, 44000, 44000, 44000, 44000, 45200, 45200, 45200, 45200, 45200],
+        "deathType": "IN_SERVICE",
+        "claimantName": "Asha K. Bhosale (synthetic)",
+        "bankIfsc": "MAHB0001789",
+        "bankAccountLast4": "9120"
+      },
+      "steps": [{ "by": "EST_CLERK", "action": "SUBMIT" }]
+    },
+    {
+      "input": {
+        "department": "HEALTH",
+        "category": "SUPERANNUATION",
+        "employeeName": "Madhukar G. Salunkhe (synthetic)",
+        "designationName": "Senior Clerk",
+        "gender": "M",
+        "dateOfBirth": "1947-03-11",
+        "dateOfJoining": "1972-07-01",
+        "eventDate": "2005-03-31",
+        "lastPay": 12450,
+        "monthlyPay": [8125, 8125, 8125, 8125, 8125, 8300, 8300, 8300, 8300, 8300],
+        "commutationPct": null,
+        "bankIfsc": "TJSB0000012",
+        "bankAccountLast4": "3071"
+      },
+      "steps": [],
+      "extras": {
+        "employeeNo": "E-04471",
+        "payCommission": "5PC",
+        "levelCode": "5500-175-9000",
+        "monthBasics": [8125, 8125, 8125, 8125, 8125, 8300, 8300, 8300, 8300, 8300],
+        "details": {
+          "pay": {
+            "payCommissionCode": "5PC",
+            "levelCode": "5500-175-9000",
+            "basicPay": 8300,
+            "dearnessPay": 4150,
+            "lpcNo": "LPC/2005/4471",
+            "lpcDate": "2005-03-31"
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "department": "HEALTH",
+        "category": "RETIRING",
+        "employeeName": "Rekha S. Gharat (synthetic)",
+        "designationName": "Laboratory Assistant",
+        "gender": "F",
+        "dateOfBirth": "1963-02-14",
+        "dateOfJoining": "1990-06-18",
+        "eventDate": "2015-09-30",
+        "lastPay": 19070,
+        "monthlyPay": null,
+        "commutationPct": null,
+        "bankIfsc": "MAHB0000981",
+        "bankAccountLast4": "5528"
+      },
+      "steps": [],
+      "extras": {
+        "employeeNo": "E-15530",
+        "payCommission": "6PC",
+        "gradePay": 4200,
+        "levelCode": "PB-2/4200",
+        "monthBasics": [14420, 14420, 14420, 14420, 14420, 14420, 14870, 14870, 14870, 14870],
+        "details": {
+          "pay": {
+            "payCommissionCode": "6PC",
+            "levelCode": "PB-2/4200",
+            "basicPay": 14870,
+            "gradePay": 4200,
+            "lpcNo": "LPC/2015/5530",
+            "lpcDate": "2015-09-30",
+            "notionalIncrementDate": null
+          },
+          "gratuity": {
+            "provisionalPaidAmount": 150000,
+            "provisionalOrderNo": "PG/2015/118",
+            "provisionalVoucherNo": "V-7781",
+            "provisionalPaidOn": "2015-10-20"
+          },
+          "recoveries": [
+            {
+              "type": "HBA",
+              "fromSource": "GRATUITY",
+              "sanctionAmount": 300000,
+              "fromDate": "2008-04-01",
+              "toDate": "2018-03-31",
+              "instalmentsTotal": 120,
+              "instalmentsPaid": 90,
+              "instalmentAmount": 2500,
+              "balanceAmount": 75000,
+              "orderRef": "HBA/2008/44"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "input": {
+        "department": "HEALTH",
+        "category": "INVALID",
+        "employeeName": "Sanjay P. Mhatre (synthetic)",
+        "designationName": "Sanitary Worker",
+        "gender": "M",
+        "dateOfBirth": "1971-08-22",
+        "dateOfJoining": "2001-02-01",
+        "eventDate": "2026-11-20",
+        "lastPay": 36400,
+        "monthlyPay": [35300, 35300, 35300, 35300, 35300, 35300, 36400, 36400, 36400, 36400],
+        "commutationPct": null,
+        "bankIfsc": "SBIN0002211",
+        "bankAccountLast4": "6619"
+      },
+      "steps": [],
+      "extras": {
+        "employeeNo": "E-21987",
+        "group": "D"
+      }
+    }
+  ]
+}

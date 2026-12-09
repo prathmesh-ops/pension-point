@@ -6,10 +6,13 @@ import { TenantConfigModule } from "./config/config.module";
 import { CasesModule } from "./cases/cases.module";
 import { DbModule } from "./db/db.module";
 import { DemoModule } from "./demo/demo.module";
+import { EmployeesModule } from "./employees/employees.module";
 import { HealthController } from "./health.controller";
+import { NotificationsModule } from "./notifications/notifications.module";
 import { PlatformModule } from "./platform/platform.module";
 import { PlatformAuthModule } from "./platform-auth/platform-auth.module";
 import { PensionersModule } from "./pensioners/pensioners.module";
+import { RequestsModule } from "./requests/requests.module";
 import { RollModule } from "./roll/roll.module";
 import { RulesModule } from "./rules/rules.module";
 import { TenancyModule } from "./tenancy/tenancy.module";
@@ -32,6 +35,9 @@ import { WorkflowModule } from "./workflow/workflow.module";
     WorkflowModule,
     RulesModule,
     CasesModule,
+    EmployeesModule,
+    RequestsModule,
+    NotificationsModule,
     RollModule,
     PensionersModule,
     DemoModule,

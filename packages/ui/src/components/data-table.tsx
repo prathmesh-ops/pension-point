@@ -124,10 +124,15 @@ export function DataTable<T>({
   }
 
   return (
-    <div className={cn("flex flex-col rounded-lg border border-line bg-surface", className)}>
+    <div
+      className={cn(
+        "flex flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_1px_2px_rgba(16,24,40,0.04)]",
+        className,
+      )}
+    >
       {toolbar || columnChooser ? (
-        <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
-          <div className="flex flex-1 flex-wrap items-center gap-2">{toolbar}</div>
+        <div className="flex flex-wrap items-center gap-2.5 border-b border-line bg-surface px-4 py-3">
+          <div className="flex flex-1 flex-wrap items-center gap-2.5">{toolbar}</div>
           {columnChooser ? (
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
@@ -167,8 +172,8 @@ export function DataTable<T>({
           ) : null}
         </div>
       ) : null}
-      <div className="max-h-[70vh] overflow-auto">
-        <table className="w-full border-separate border-spacing-0 text-base">
+      <div className="overflow-x-auto">
+        <table className="w-full border-separate border-spacing-0 text-sm sm:text-[15px]">
           <caption className="sr-only">{labels.caption}</caption>
           <thead>
             {table.getHeaderGroups().map((hg) => (
@@ -189,7 +194,7 @@ export function DataTable<T>({
                             : undefined
                       }
                       className={cn(
-                        "sticky top-0 z-10 border-b border-line bg-surface px-3 py-2.5 text-sm font-semibold whitespace-nowrap text-ink-muted",
+                        "border-b border-line bg-surface px-4 py-3 text-xs font-medium whitespace-nowrap text-ink-muted",
                         meta?.align === "right" ? "text-right" : "text-left",
                         meta?.hideBelow && HIDE_BELOW[meta.hideBelow],
                       )}
@@ -248,9 +253,9 @@ export function DataTable<T>({
                       .forEach((r) => (r.tabIndex = r === e.currentTarget ? 0 : -1));
                   }}
                   className={cn(
-                    "transition-colors duration-150 outline-none",
+                    "transition-colors duration-150 outline-none [&:last-child_td]:border-b-0",
                     onRowActivate && "cursor-pointer",
-                    "hover:bg-brand/5 focus-visible:bg-brand/8 focus-visible:shadow-[inset_3px_0_0_var(--brand-secondary)]",
+                    "hover:bg-[#FAF8F4]/90 focus-visible:bg-brand/6 focus-visible:shadow-[inset_3px_0_0_var(--brand-secondary)]",
                     "aria-selected:bg-brand/8",
                   )}
                 >
@@ -260,7 +265,7 @@ export function DataTable<T>({
                       <td
                         key={cell.id}
                         className={cn(
-                          "border-b border-line px-3 py-2.5 whitespace-nowrap",
+                          "border-b border-line/70 px-4 py-3.5 whitespace-nowrap",
                           meta?.align === "right" && "tabular text-right",
                           meta?.hideBelow && HIDE_BELOW[meta.hideBelow],
                         )}

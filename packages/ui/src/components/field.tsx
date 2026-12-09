@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  createContext,
   useContext,
   useId,
   type InputHTMLAttributes,
@@ -116,23 +115,21 @@ export function Field({
           {children}
         </div>
         {error || showHintSlot ? (
-          <div className={cn("flex items-start", footerMin)}>
+          <div className={cn("flex flex-col gap-0.5 items-start", footerMin)}>
+            {hint ? (
+              <p id={ctx.hintId} className="text-xs leading-snug text-ink-muted">
+                {hint}
+              </p>
+            ) : reserveHintSpace ? (
+              <p className="invisible text-xs leading-snug text-ink-muted" aria-hidden>
+                {"\u00a0"}
+              </p>
+            ) : null}
             {error ? (
               <p id={ctx.errorId} className="text-sm font-medium leading-snug text-status-bad">
                 {error}
               </p>
-            ) : (
-              <p
-                id={hint ? ctx.hintId : undefined}
-                className={cn(
-                  "text-xs leading-snug text-ink-muted",
-                  !hint && reserveHintSpace && "invisible",
-                )}
-                {...(hint ? {} : { "aria-hidden": true })}
-              >
-                {hint ?? "\u00a0"}
-              </p>
-            )}
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -153,8 +150,8 @@ const control = [
   "disabled:cursor-not-allowed disabled:bg-sunken disabled:opacity-70",
 ].join(" ");
 
-/** Fixed 44px height for single-line inputs and selects (WCAG touch target). */
-const controlHeight = "h-11 min-h-11 max-h-11 shrink-0";
+/** Fixed 44px height for single-line inputs inside forms (WCAG touch target). */
+const controlHeight = "h-11 min-h-11";
 
 export function Input({
   className,
@@ -191,20 +188,22 @@ export function Textarea({
 /** Native `<select>` — use {@link SelectMenu} for shadcn-style dropdowns in forms. */
 export function NativeSelect({
   className,
+  wrapperClassName,
   ref,
   ...props
-}: SelectHTMLAttributes<HTMLSelectElement> & { ref?: Ref<HTMLSelectElement> }) {
+}: SelectHTMLAttributes<HTMLSelectElement> & {
+  ref?: Ref<HTMLSelectElement>;
+  wrapperClassName?: string;
+}) {
   const a11y = useFieldControl(props);
   return (
-    <div className="relative h-11 w-full min-h-11 shrink-0">
+    <div className={cn("relative h-11 min-h-11 w-full shrink-0", wrapperClassName)}>
       <select
         ref={ref}
         className={cn(
           control,
-          "h-full min-h-0 cursor-pointer appearance-none rounded-lg border-line-strong pr-10 font-medium shadow-sm",
-          "bg-[linear-gradient(to_bottom,var(--color-surface)_0%,color-mix(in_oklab,var(--color-sunken)_35%,var(--color-surface))_100%)]",
-          "hover:border-brand/40 hover:shadow",
-          "focus-visible:border-brand focus-visible:ring-brand/20",
+          "h-full min-h-0 cursor-pointer appearance-none rounded-lg border-line bg-surface pr-9 text-sm font-medium shadow-2xs",
+          "hover:border-line-strong focus-visible:border-brand focus-visible:ring-brand/20",
           "[&>option]:bg-surface [&>option]:font-normal",
           className,
         )}
@@ -212,7 +211,7 @@ export function NativeSelect({
         {...a11y}
       />
       <ChevronDown
-        className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-brand"
+        className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-ink-muted"
         aria-hidden
       />
     </div>

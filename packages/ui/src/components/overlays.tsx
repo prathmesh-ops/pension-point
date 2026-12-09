@@ -82,12 +82,15 @@ export interface TabsTriggerProps extends ComponentProps<typeof T.Trigger> {
   /** Completeness indicator for case-form tabs (docs/11 §6). */
   status?: "complete" | "incomplete" | "error";
   statusLabel?: string;
+  /** Optional count badge shown beside the tab label. */
+  count?: number;
 }
 
 export function TabsTrigger({
   className,
   status,
   statusLabel,
+  count,
   children,
   ...props
 }: TabsTriggerProps) {
@@ -103,6 +106,11 @@ export function TabsTrigger({
       {...props}
     >
       {children}
+      {count !== undefined ? (
+        <span className="tabular rounded-full bg-sunken px-2 py-0.5 text-xs font-semibold text-ink-muted">
+          {count}
+        </span>
+      ) : null}
       {status ? (
         <span
           role="img"

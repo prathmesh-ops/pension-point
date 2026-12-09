@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { AppShell } from "./app-shell.js";
+import { StatCard } from "./card.js";
 import { DataTable } from "./data-table.js";
 import { Field, Input } from "./field.js";
 import { Money } from "./money.js";
@@ -94,5 +96,50 @@ describe("DataTable", () => {
       />,
     );
     expect(screen.getByText("No cases")).toBeTruthy();
+  });
+});
+
+describe("StatCard & AppShell", () => {
+  it("renders StatCard with icon and hintTone", () => {
+    render(
+      <StatCard
+        label="Returned cases"
+        value={2}
+        hint="Needs correction"
+        hintTone="bad"
+        icon={<span data-testid="kpi-icon">!</span>}
+      />,
+    );
+    expect(screen.getByText("Returned cases")).toBeTruthy();
+    expect(screen.getByText("Needs correction")).toBeTruthy();
+    expect(screen.getByTestId("kpi-icon")).toBeTruthy();
+  });
+
+  it("renders AppShell with branded sidebar, header slots, and footer", () => {
+    render(
+      <AppShell
+        tenant={{ productName: "TMC – Pension Point", subtitle: "Pension Point", logoAlt: "" }}
+        environmentLabel="DRAFT / SAMPLE"
+        user={{ name: "Snehal Gaikwad", role: "Clerk", designation: "Establishment Clerk" }}
+        headerLeading={<input aria-label="Quick search" />}
+        sidebarFooter={<span>DEMO FOOTER</span>}
+        nav={[
+          {
+            label: "Main",
+            items: [{ href: "/", label: "Dashboard", count: 5, active: true }],
+          },
+        ]}
+        navLabel="Main navigation"
+        openMenuLabel="Open menu"
+        skipToContentLabel="Skip to main content"
+      >
+        <div>Body content</div>
+      </AppShell>,
+    );
+    expect(screen.getByRole("navigation", { name: "Main navigation" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("DRAFT / SAMPLE");
+    expect(screen.getByLabelText("Quick search")).toBeTruthy();
+    expect(screen.getByText("DEMO FOOTER")).toBeTruthy();
+    expect(screen.getByText("SG")).toBeTruthy();
   });
 });

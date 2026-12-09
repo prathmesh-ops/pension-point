@@ -1,13 +1,14 @@
 import { BadRequestException, Controller, Get, Inject, Query, UseGuards } from "@nestjs/common";
 import { auditEventQuerySchema, type AuditEventPage } from "@pp/shared";
+import { PermissionGuard, RequirePermissions } from "../access/permission.guard";
 import { AuditQueryService } from "./audit-query.service";
-import { AuditViewGuard } from "./audit-view.guard";
 
 @Controller("audit-events")
-@UseGuards(AuditViewGuard)
+@UseGuards(PermissionGuard)
 export class AuditController {
   constructor(@Inject(AuditQueryService) private readonly queries: AuditQueryService) {}
 
+  @RequirePermissions("audit.view")
   @Get()
   list(@Query() query: Record<string, unknown>): Promise<AuditEventPage> {
     const parsed = auditEventQuerySchema.safeParse(query);

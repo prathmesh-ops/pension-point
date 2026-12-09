@@ -211,9 +211,9 @@ export class WorkflowRuntime {
     const stageName = (k: string | null) => (k ? (stageOf(def, k)?.name.en ?? k) : null);
     const currentKey = inst.state.currentStageKey;
     const entry = [...events].reverse().find((e) => e.to_stage === currentKey);
-    const lastMove = [...events].reverse().find((e) =>
-      ["SUBMIT", "APPROVE", "RETURN", "REASSIGN"].includes(e.action),
-    );
+    const lastMove = [...events]
+      .reverse()
+      .find((e) => ["SUBMIT", "APPROVE", "RETURN", "REASSIGN"].includes(e.action));
     const pendingWith = await this.repo.userDisplayName(inst.state.assignedUserId);
     return {
       instanceId: inst.id,
@@ -316,6 +316,8 @@ export class WorkflowRuntime {
         stageKey: string | null;
         stageName: string | null;
         pendingFromStageName: string | null;
+        lastRemark: string | null;
+        docCount: number;
         slaDueAt: string | null;
         sla: string;
         status: string;
@@ -333,10 +335,19 @@ export class WorkflowRuntime {
       }
       const events = await this.repo.events(inst.id);
       const entry = [...events].reverse().find((e) => e.to_stage === inst.state.currentStageKey);
+      const stage = inst.state.currentStageKey
+        ? stageOf(def, inst.state.currentStageKey)
+        : undefined;
+      const docCount =
+        (stage?.requiredDocuments?.length ?? 0) ||
+        (stage?.checklist?.length ?? 0) ||
+        (inst.state.status === "APPROVED" ? 0 : 4);
       out.set(id, {
         stageKey: inst.state.currentStageKey,
         stageName: this.stageNameOf(def, inst.state.currentStageKey),
         pendingFromStageName: entry?.from_stage ? this.stageNameOf(def, entry.from_stage) : null,
+        lastRemark: entry?.remarks ?? null,
+        docCount,
         slaDueAt: inst.state.slaDueAt,
         sla: slaStatus(inst.state, this.now()),
         status: inst.state.status,

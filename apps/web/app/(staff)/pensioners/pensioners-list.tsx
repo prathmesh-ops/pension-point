@@ -13,7 +13,7 @@ import {
   CardHeader,
   CardTitle,
   DataTable,
-  Field,
+  Input,
   Money,
   PageHeader,
   Select,
@@ -22,7 +22,7 @@ import {
   type StatusTone,
 } from "@pp/ui";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Database } from "lucide-react";
+import { Database, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -32,6 +32,13 @@ import { ensureLegacyPensioner } from "./ensure-legacy-pensioner";
 import { canHoldPensionForRow, canRecordLcForRow } from "./lc-action-eligibility";
 import { usePensionerLcActions } from "./pensioner-lc-dialogs";
 import { usePensionerLocalPatches, type PensionerLocalPatch } from "./pensioner-local-patches";
+
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
+  return `${parts[0]![0] ?? ""}${parts[parts.length - 1]![0] ?? ""}`.toUpperCase();
+}
 
 function pensionerDetailHref(row: PensionerListItem) {
   if (row.rowKind === "register") return `/pensioners/${row.id}`;
@@ -75,6 +82,7 @@ export function PensionersList({
     demoLegacyCatalog: number;
   }>(canLoadDemo ? "/demo" : null);
   const reloadDemo = demo.reload;
+  const [searchQuery, setSearchQuery] = useState("");
   const [lcFilter, setLcFilter] = useState("");
   const [payFilter, setPayFilter] = useState("");
   const [seedBusy, setSeedBusy] = useState(false);
@@ -83,20 +91,17 @@ export function PensionersList({
   const [actionError, setActionError] = useState<string | null>(null);
 
   const refreshAll = useCallback(async () => {
-    await Promise.all([
-      reload(),
-      reloadCatalog(),
-      canLoadDemo ? reloadDemo() : Promise.resolve(),
-    ]);
+    await Promise.all([reload(), reloadCatalog(), canLoadDemo ? reloadDemo() : Promise.resolve()]);
   }, [reload, reloadCatalog, reloadDemo, canLoadDemo]);
 
   const { applyPatch, patches } = usePensionerLocalPatches();
 
-  const { openUploadDlc, openUploadDlcLocal, openHold, openHoldLocal, dialogs } = usePensionerLcActions({
-    onDone: refreshAll,
-    onLocalDlc: (no, patch) => applyPatch(no, patch),
-    onLocalHold: (no, patch) => applyPatch(no, patch),
-  });
+  const { openUploadDlc, openUploadDlcLocal, openHold, openHoldLocal, dialogs } =
+    usePensionerLcActions({
+      onDone: refreshAll,
+      onLocalDlc: (no, patch) => applyPatch(no, patch),
+      onLocalHold: (no, patch) => applyPatch(no, patch),
+    });
 
   const resolveRegisterId = useCallback(async (row: PensionerListItem) => {
     if (row.rowKind === "register") return row.id;
@@ -109,8 +114,10 @@ export function PensionersList({
   const registerCount = data?.items.length ?? 0;
   const catalogOnlyCount = catalogPreview.data?.items.length ?? 0;
 
-  const applyLocalPatch = (row: PensionerListItem, patch: PensionerLocalPatch | undefined): PensionerListItem =>
-    patch ? { ...row, ...patch } : row;
+  const applyLocalPatch = (
+    row: PensionerListItem,
+    patch: PensionerLocalPatch | undefined,
+  ): PensionerListItem => (patch ? { ...row, ...patch } : row);
 
   const items = useMemo(() => {
     const register = data?.items ?? [];
@@ -125,9 +132,18 @@ export function PensionersList({
     return merged.filter((r) => {
       if (lcFilter && r.lcStatus !== lcFilter) return false;
       if (payFilter && r.payStatus !== payFilter) return false;
+      const q = searchQuery.trim().toLowerCase();
+      if (
+        q &&
+        !r.name.toLowerCase().includes(q) &&
+        !r.pensionerNo.toLowerCase().includes(q) &&
+        !(r.ppoNo?.toLowerCase().includes(q) ?? false)
+      ) {
+        return false;
+      }
       return true;
     });
-  }, [data, catalogPreview.data, lcFilter, payFilter, patches]);
+  }, [data, catalogPreview.data, lcFilter, payFilter, searchQuery, patches]);
 
   const cycleYear = data?.cycleYear ?? new Date().getFullYear();
   const listLoading = loading || catalogPreview.loading;
@@ -209,9 +225,20 @@ export function PensionersList({
           return (
             <Link
               href={pensionerDetailHref(r)}
-              className="font-semibold text-brand-2 underline-offset-2 hover:underline"
+              className="group flex items-center gap-2.5 font-semibold text-ink hover:text-brand"
             >
-              {r.name}
+              <span
+                aria-hidden
+                className="grid size-8 shrink-0 place-items-center rounded-full bg-brand/10 text-xs font-bold text-brand"
+              >
+                {initialsOf(r.name)}
+              </span>
+              <div>
+                <span className="block group-hover:underline underline-offset-2">{r.name}</span>
+                <span className="tabular block text-xs font-normal text-ink-muted">
+                  {r.pensionerNo}
+                </span>
+              </div>
             </Link>
           );
         },
@@ -353,9 +380,7 @@ export function PensionersList({
   };
 
   const showSeedLc =
-    canLoadDemo &&
-    (demo.data?.demoPensioners ?? 0) > 0 &&
-    (demo.data?.demoLcRows ?? 0) === 0;
+    canLoadDemo && (demo.data?.demoPensioners ?? 0) > 0 && (demo.data?.demoLcRows ?? 0) === 0;
 
   return (
     <div className="flex flex-col gap-6 p-4 sm:p-6">
@@ -373,8 +398,13 @@ export function PensionersList({
         }
         actions={
           <div className="flex flex-wrap gap-2">
-            {(showAppendDemo || (canLoadDemo && registerCount === 0 && catalogOnlyCount > 0)) ? (
-              <Button type="button" variant="secondary" loading={seedBusy} onClick={loadDemoPensioners}>
+            {showAppendDemo || (canLoadDemo && registerCount === 0 && catalogOnlyCount > 0) ? (
+              <Button
+                type="button"
+                variant="secondary"
+                loading={seedBusy}
+                onClick={loadDemoPensioners}
+              >
                 {registerCount === 0 && catalogOnlyCount > 0
                   ? t("demoLoadPensioners")
                   : t("demoAppendPensioners", {
@@ -466,59 +496,82 @@ export function PensionersList({
             <StatCard
               label={t("stats.held")}
               value={data ? String(data.counts.detached) : "—"}
-              tone={data?.counts.detached ? "bad" : "default"}
+              hintTone={data?.counts.detached ? "bad" : "default"}
             />
             <StatCard
               label={t("stats.lcReceived")}
               value={data ? String(data.counts.lcReceived) : "—"}
-              tone="ok"
+              hintTone="ok"
             />
-            <StatCard label={t("stats.lcPending")} value={data ? String(data.counts.lcPending) : "—"} />
+            <StatCard
+              label={t("stats.lcPending")}
+              value={data ? String(data.counts.lcPending) : "—"}
+            />
           </div>
 
-          <Card>
-            <CardHeader className="flex flex-row flex-wrap items-end justify-between gap-3">
-              <CardTitle>{t("registerTitle")}</CardTitle>
-              <div className="flex flex-wrap gap-3">
-                <Field compact label={t("filterLc")} className="w-44">
-                  <Select value={lcFilter} onChange={(e) => setLcFilter(e.target.value)}>
-                    <option value="">{t("all")}</option>
+          <div className="flex flex-col gap-3">
+            <DataTable
+              columns={columns}
+              data={items}
+              getRowId={(r) => r.id}
+              columnChooser={false}
+              onRowActivate={(r) => router.push(pensionerDetailHref(r))}
+              toolbar={
+                <div className="flex flex-1 flex-wrap items-center gap-2.5">
+                  <div className="relative min-w-56 flex-1">
+                    <Search
+                      aria-hidden
+                      className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted"
+                    />
+                    <Input
+                      type="search"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder={t("searchPlaceholder")}
+                      aria-label={t("searchPlaceholder")}
+                      className="h-10 min-h-10 rounded-lg border-line bg-surface pl-9 text-sm shadow-2xs"
+                    />
+                  </div>
+                  <Select
+                    aria-label={t("filterLc")}
+                    value={lcFilter}
+                    onChange={(e) => setLcFilter(e.target.value)}
+                    wrapperClassName="h-10 min-h-10 w-auto min-w-44"
+                    className="text-sm"
+                  >
+                    <option value="">{t("filterLc")}</option>
                     {["RECEIVED", "PENDING", "EXEMPT"].map((s) => (
                       <option key={s} value={s}>
                         {t(`lcStatus.${s}` as "lcStatus.PENDING")}
                       </option>
                     ))}
                   </Select>
-                </Field>
-                <Field compact label={t("filterPay")} className="w-44">
-                  <Select value={payFilter} onChange={(e) => setPayFilter(e.target.value)}>
-                    <option value="">{t("all")}</option>
+                  <Select
+                    aria-label={t("filterPay")}
+                    value={payFilter}
+                    onChange={(e) => setPayFilter(e.target.value)}
+                    wrapperClassName="h-10 min-h-10 w-auto min-w-44"
+                    className="text-sm"
+                  >
+                    <option value="">{t("filterPay")}</option>
                     {["ACTIVE", "DETACHED", "SUSPENDED"].map((s) => (
                       <option key={s} value={s}>
                         {t(`payStatus.${s}` as "payStatus.ACTIVE")}
                       </option>
                     ))}
                   </Select>
-                </Field>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <DataTable
-                columns={columns}
-                data={items}
-                getRowId={(r) => r.id}
-                onRowActivate={(r) => router.push(pensionerDetailHref(r))}
-                labels={{
-                  caption: t("title"),
-                  empty: listLoading ? tw("loading") : t("empty"),
-                  columns: t("columns"),
-                  sortAscending: tw("sortAsc"),
-                  sortDescending: tw("sortDesc"),
-                }}
-              />
-              <p className="mt-3 text-sm text-ink-muted">{t("openDetailHint")}</p>
-            </CardContent>
-          </Card>
+                </div>
+              }
+              labels={{
+                caption: t("title"),
+                empty: listLoading ? tw("loading") : t("empty"),
+                columns: t("columns"),
+                sortAscending: tw("sortAsc"),
+                sortDescending: tw("sortDesc"),
+              }}
+            />
+            <p className="text-sm text-ink-muted">{t("openDetailHint")}</p>
+          </div>
         </>
       ) : null}
 

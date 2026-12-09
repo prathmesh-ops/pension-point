@@ -10,11 +10,16 @@ Reference prototype (TMC, clickable): https://claude.ai/artifact/CZwi45iyVcjBD5Z
 5. **Plain language, bilingual.** Marathi and English toggle; official terms with tooltips (glossary).
 6. **Seniors first (app).** 18px+ base text, large buttons, high contrast, minimal typing, English default with Marathi one tap away (D-15), voice-friendly labels.
 
-## 2. Layout (staff web)
-- Header: tenant logo and name ("TMC – Pension Point"), environment badge (UAT/DRAFT), user name, designation, language toggle, switch posting (if multiple).
-- Left nav by role: Dashboard · My queue · Cases · New case · Import · Monthly pension bill · Arrears & recoveries · Pensioners & LC · Requests · Reports · (Admin).
-- Case detail: header (case no., name, category, stage chip, source chip Manual/Imported, days in stage), stage tracker, then section cards (Employee & service · Bank · Family/nominees · Documents · Calculation sheet), with the right panel showing "Your action" (checklist, remark, buttons) and the audit trail.
-- Tables: sticky header, column chooser, saved filters, export (permission-gated), keyboard navigation.
+## 2. Layout & Global UI Standard (staff web)
+All screens across `(staff)`, `(admin)`, `(platform)`, and `(auth)` follow one unified standard anchored in `@pp/ui`:
+- **Shell (`AppShell`):** Branded dark-surface left sidebar (`bg-brand text-on-brand`) with grouped sections (`Main`, `Records`, `Admin`), count badges, active translucent pill (`bg-white/15`), and bottom environment/tenant footer (`DEMO / DRAFT / SAMPLE` when non-live). Paired with a light utility top bar (`bg-surface border-b border-line`) carrying quick search, `EN / मराठी` segmented pill, queue alert bell badge, user initials pill (`name`, `role`, `designation`), and sign-out action.
+- **Canvas & Cards:** Warm ivory canvas (`--brand-bg: #F6F4EE` default) with crisp white elevated cards (`rounded-xl border border-line bg-surface shadow-xs`) and `BrandPanel` section frames.
+- **KPI Tiles (`StatCard`):** Top-right tinted rounded-lg icon badge (`iconTone`), large `tabular-nums` metric, and concise semantic bottom hint (`hintTone`).
+- **Tables (`DataTable`):** Contained in `rounded-xl` card frames with subtle uppercase sticky headers (`bg-sunken/50`), inline toolbar search, column chooser, and roving-tabindex keyboard navigation.
+- **Dashboard:** Time-aware greeting + date/queue summary + quick CTAs; 5-card KPI strip (`xl:grid-cols-5`); rich work queue rows (initials avatar, case no + dept + category, inline return callout, dot-pill `StatusChip`, SLA days-left + progress bar); and deterministic rule-based **System checks & alerts** panel (Phases 1–3 never use AI in the decision path).
+- **Auth (`(auth)`):** 50/50 split-screen tenant portal (dark-brand left panel with non-LIVE demo role username selector + security footer; light right panel with sign-in form and 6-digit segmented `OtpInput` for MFA).
+- **Left nav by role:** Dashboard · My queue · New case · Cases · Pensioners & LC · Monthly pension bill · Arrears & recoveries · Import · Reports · (Admin).
+- **Case detail:** header (case no., name, category, stage chip, source chip Manual/Imported, days in stage), stage tracker, then section cards (Employee & service · Bank · Family/nominees · Documents · Calculation sheet), with the right panel showing "Your action" (checklist, remark, buttons) and the audit trail.
 
 ## 3. Admin portal
 - Setup checklist for go-live (progress bar).

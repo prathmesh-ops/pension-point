@@ -46,7 +46,7 @@ export function PlatformShell({ children }: { children: ReactNode }) {
       <div className="flex min-h-dvh flex-col">
         <header className="flex items-center justify-between gap-4 bg-brand px-4 py-3 text-on-brand sm:px-6">
           <span className="text-lg font-semibold">{t("platformConsole.productName")}</span>
-          <LanguageToggle />
+          <LanguageToggle variant="dark" />
         </header>
         <main className="flex flex-1 items-start justify-center px-4 py-10 sm:py-16">
           <div className="w-full max-w-md rounded-lg border border-line bg-surface p-6 shadow-sm sm:p-8">
@@ -67,9 +67,7 @@ export function PlatformShell({ children }: { children: ReactNode }) {
     <AppShell
       tenant={{ productName: t("platformConsole.productName"), logoAlt: "" }}
       environmentLabel={t("platformConsole.operator")}
-      {...(me
-        ? { user: { name: me.user.username, role: t("platformConsole.operator") } }
-        : {})}
+      {...(me ? { user: { name: me.user.username, role: t("platformConsole.operator") } } : {})}
       headerActions={
         <div className="flex items-center gap-2">
           <LanguageToggle />
@@ -77,7 +75,7 @@ export function PlatformShell({ children }: { children: ReactNode }) {
             type="button"
             onClick={() => void signOut()}
             aria-label={t("platformConsole.signOut")}
-            className="grid size-11 place-items-center rounded-md hover:bg-white/10"
+            className="grid size-11 place-items-center rounded-md border border-line hover:bg-sunken"
           >
             <LogOut aria-hidden className="size-5" />
           </button>

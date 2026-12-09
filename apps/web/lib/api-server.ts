@@ -46,3 +46,27 @@ export async function getQueueCount(): Promise<number | null> {
     return null;
   }
 }
+
+/** Pending life certificates count for the sidebar badge. */
+export async function getLcPendingCount(): Promise<number | null> {
+  try {
+    const res = await apiFetch("/pensioners");
+    if (!res.ok) return null;
+    const body = (await res.json()) as { counts?: { lcPending?: number } };
+    return typeof body.counts?.lcPending === "number" ? body.counts.lcPending : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Notification count for the WhatsApp / SMS navbar badge. */
+export async function getNotificationCount(): Promise<number | null> {
+  try {
+    const res = await apiFetch("/notifications");
+    if (!res.ok) return null;
+    const body = (await res.json()) as { items?: unknown[] };
+    return Array.isArray(body.items) ? body.items.length : null;
+  } catch {
+    return null;
+  }
+}
